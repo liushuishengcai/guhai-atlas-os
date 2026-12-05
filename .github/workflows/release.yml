@@ -80,8 +80,8 @@ jobs:
 
   macos:
     needs: meta
-    fail-fast: false
     strategy:
+      fail-fast: false
       matrix:
         include:
           - runner: macos-14
