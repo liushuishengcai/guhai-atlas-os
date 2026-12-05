@@ -20,7 +20,7 @@
 - **安装包下载（Windows / macOS）**：<https://github.com/liushuishengcai/guhai-atlas-os/releases/latest>
 - **Docker 镜像（GHCR）**：`ghcr.io/liushuishengcai/guhai-atlas-os:latest`
 - **股海星图市场地址（可选连接）**：`https://gp.guhaivip.com`
-- **市场注册邀请码（可选）**：`8168E48D`（[一键注册](https://gp.guhaivip.com/#/login?tab=register&invite=8168E48D)，仅连接市场时需要账号，审批通过赠 7 天全站插件会员体验）
+- **市场注册邀请码（可选）**：`8168E48D`（[一键注册](https://gp.guhaivip.com/#/login?tab=register&invite=8168E48D)，仅连接市场时需要账号）
 - **插件开发者文档**：[docs/插件开发者文档.md](docs/插件开发者文档.md)
 - **开源协议**：[AGPL-3.0](LICENSE) + [插件例外条款](LICENSE-EXCEPTION.md)（`examples/plugins` 示例插件为 MIT）
 
@@ -268,7 +268,7 @@ http://127.0.0.1:17800/tdx?code=xxxxxx&sc=##SETCODE##&tdxbk=##tdxbk##&tdxbkcolor
    ```text
    https://gp.guhaivip.com
    ```
-3. 如果还没有股海星图账号，可先在网页端注册（邀请码：**`8168E48D`**，[一键直达注册并自动填入邀请码](https://gp.guhaivip.com/#/login?tab=register&invite=8168E48D)，基础工作台免费，审批通过即赠 7 天全站插件会员体验）。
+3. 如果还没有股海星图账号，可先在网页端注册（邀请码：**`8168E48D`**，[一键直达注册并自动填入邀请码](https://gp.guhaivip.com/#/login?tab=register&invite=8168E48D)）。
 4. 点击获取配对码，用已登录股海星图账号的手机扫码，或在网页版「设备管理 → 添加设备」输入配对码完成授权。
 5. 随时可以在本机设置或平台「设备管理」中一键解绑/吊销设备令牌。
 
