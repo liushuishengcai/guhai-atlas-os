@@ -42,7 +42,8 @@ README = """股海星图开源版 {version}（macOS {arch_label} 免安装包）
 【数据】持仓、观察池、台账、设置与 K 线面板库都保存在 ~/.guhai-atlas，不在这个文件夹里；
         可随时在设置页「备份与迁移」导出或恢复。
 【手机】同一 Wi-Fi 下手机浏览器打开设置页显示的局域网地址，并在本机浏览器确认 6 位配对码即可使用。
-【市场】默认不内置市场地址。如需连接股海星图市场，在「本机设置 → 连接市场」手动填入 https://gp.guhaivip.com 并扫码授权。
+【市场】默认不内置市场地址。如需连接股海星图市场，在「本机设置 → 连接市场」手动填入 https://gp.guhaivip.com 并扫码授权
+        （若暂无市场账号，注册邀请码：8168E48D，一键注册：https://gp.guhaivip.com/#/login?tab=register&invite=8168E48D）。
 【日志】~/.guhai-atlas/logs/macos-launcher.log
 
 本软件按 AGPL-3.0 发布（附插件例外，见 LICENSE、LICENSE-EXCEPTION.md）。

@@ -55,6 +55,8 @@ README = """股海星图开源版 {version}（Windows 64 位免安装包）
 【端口】默认 http://127.0.0.1:17800/ ，被占用时改 %LOCALAPPDATA%\\GuhaiAtlasOS\\config.toml 的 [server] port。
 【实时行情】腾讯行情直接从这台电脑取；通达信本地 TQ 要先打开并登录通达信，再在设置页启用。
            股海星图平台不给开源版传实时数据。
+【连接市场】默认不内置市场地址（可完全离线/本地使用）。如需连接股海星图市场，在「本机设置 → 连接市场」
+           手动填入 https://gp.guhaivip.com 并扫码授权（注册邀请码：8168E48D）。
 
 本软件按 AGPL-3.0 发布（附插件例外，见 LICENSE、LICENSE-EXCEPTION.md）。内嵌的 Python 和第三方库各有许可证，
 见 python\\LICENSE.txt 和 python\\Lib\\site-packages\\*.dist-info。
