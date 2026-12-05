@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import ipaddress
+import os
 import secrets
 import socket
 import threading
@@ -32,6 +33,31 @@ HEADER = "x-atlas-token"
 PAIR_TTL = 300                 # 配对申请、扫码票据 5 分钟有效
 PAIR_MAX_PENDING = 5           # 同时最多这么多个待确认的申请
 LOOPBACK = {"127.0.0.1", "::1"}
+
+
+def is_local_client(client_ip: str) -> bool:
+    """判断客户端是否视作本机（默认仅回环地址；Docker/NAS 可通过 ATLAS_OS_TRUST_LOCAL_NETS 显式配置可信网段）。"""
+    if not client_ip:
+        return False
+    if client_ip in LOOPBACK:
+        return True
+    raw = os.environ.get("ATLAS_OS_TRUST_LOCAL_NETS", "").strip()
+    if not raw:
+        return False
+    try:
+        ip = ipaddress.ip_address(client_ip)
+    except ValueError:
+        return False
+    for part in raw.split(","):
+        p = part.strip()
+        if not p:
+            continue
+        try:
+            if ip in ipaddress.ip_network(p, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
 
 
 def sha(s: str) -> str:
@@ -59,6 +85,11 @@ def host_allowed(host_header: str, server_ip: str | None, port: int) -> bool:
         p = rest[1:] if rest.startswith(":") else ""
     else:
         name, _, p = h.rpartition(":") if h.count(":") == 1 else (h, "", "")
+    extra = os.environ.get("ATLAS_OS_ALLOWED_HOSTS", "").strip()
+    if extra:
+        allowed = {x.strip().lower() for x in extra.split(",") if x.strip()}
+        if "*" in allowed or h in allowed or (p == str(port) and name in allowed):
+            return True
     if p != str(port):
         return False
     if name in ("localhost",):
@@ -104,7 +135,7 @@ class Guard:
         """返回请求者身份：'local'、'device:<id>'；不认返回 None。"""
         if not token:
             return None
-        if client_ip in LOOPBACK and hmac.compare_digest(token, self.local_token):
+        if is_local_client(client_ip) and hmac.compare_digest(token, self.local_token):
             return "local"
         with self.db.read() as c:
             r = c.execute("SELECT id FROM paired_devices WHERE token_hash=? AND revoked_at IS NULL", (sha(token),)).fetchone()

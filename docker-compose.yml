@@ -1,0 +1,27 @@
+# 股海星图开源版（Guhai Atlas OS）Docker Compose 部署示例
+# 启动：docker compose up -d
+# 本机访问：http://127.0.0.1:17800/
+
+services:
+  atlas-os:
+    image: ghcr.io/liushuishengcai/guhai-atlas-os:latest
+    # 如需本地源码构建，可取消下面一行注释并注释掉 image：
+    # build: .
+    container_name: guhai-atlas-os
+    restart: unless-stopped
+    ports:
+      - "17800:17800"
+    environment:
+      - TZ=Asia/Shanghai
+      - ATLAS_OS_HOME=/data
+      # 默认信任 Docker 网桥与 Docker Desktop 宿主机回环网段；
+      # 若部署在 NAS 或局域网服务器并通过局域网 IP（如 http://192.168.1.50:17800/）访问：
+      # 1. 将你的访问域名/IP 加入 ATLAS_OS_ALLOWED_HOSTS（逗号分隔，或设为 *）
+      # 2. 将管理电脑 IP 或可信家庭内网网段加入 ATLAS_OS_TRUST_LOCAL_NETS
+      # - ATLAS_OS_ALLOWED_HOSTS=192.168.1.50
+      # - ATLAS_OS_TRUST_LOCAL_NETS=172.16.0.0/12,192.168.1.0/24
+    volumes:
+      # 个人数据持久化目录（配置、持仓、观察池、台账、K 线面板库、插件与自动备份）
+      - ./data:/data
+      # 可选：如果本机/NAS 存有通达信盘后数据目录，可只读挂载并在界面中填写 /tdx
+      # - /path/to/new_tdx:/tdx:ro

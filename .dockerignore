@@ -1,0 +1,12 @@
+.git/
+.github/
+.venv/
+.pytest_cache/
+.ruff_cache/
+var/
+web/node_modules/
+web/dist/
+**/__pycache__/
+**/*.pyc
+*.log
+.env

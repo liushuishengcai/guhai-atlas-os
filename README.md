@@ -43,7 +43,43 @@
    - 「连接市场」步骤可直接跳过，日后随时在设置中配置。
 4. 之后程序在右下角系统托盘运行，桌面会自动创建快捷方式，托盘菜单支持开关开机自启；卸载时双击 `卸载.cmd` 并选择是否保留个人数据。
 
-### 方式二：源码运行（开发者）
+### 方式二：macOS 免安装包（Apple Silicon / Intel）
+
+无需安装 Python、Homebrew 或 Node.js：
+
+1. 前往 [Releases](https://github.com/liushuishengcai/guhai-atlas-os/releases/latest) 按芯片架构下载：
+   - Apple Silicon（M1 / M2 / M3 / M4）：`GuhaiAtlasOS-<版本>-macos-arm64.zip`
+   - Intel Mac：`GuhaiAtlasOS-<版本>-macos-x86_64.zip`
+2. 解压后双击 **`股海星图.app`**，自动后台启动服务并打开浏览器 `http://127.0.0.1:17800/`；需要停止时双击 **`停止股海星图.command`**。
+3. 首次打开若 macOS 提示「无法验证开发者」（开源包未购买商业签名）：右键点击 `股海星图.app` → 选择「打开」，或在终端执行 `xattr -cr "股海星图.app"` 后再双击打开。
+4. 个人数据保存在 `~/.guhai-atlas`，支持通过 CSV 等数据源插件或本地盘后目录建库。
+
+### 方式三：Docker / NAS 部署（Linux / macOS / Windows）
+
+官方镜像同时提供 `linux/amd64` 与 `linux/arm64` 多架构构建，托管在 GitHub Container Registry：
+
+```bash
+# 一键启动（数据持久化到当前目录 ./data）
+docker run -d --name guhai-atlas-os \
+  -p 17800:17800 \
+  -v "$(pwd)/data:/data" \
+  --restart unless-stopped \
+  ghcr.io/liushuishengcai/guhai-atlas-os:latest
+```
+
+或使用仓库内置的 [docker-compose.yml](docker-compose.yml)：
+
+```bash
+docker compose up -d
+```
+
+- 本机浏览器直接打开 `http://127.0.0.1:17800/` 即可使用（镜像已内置前端与 Docker 网桥回环信任）。
+- **NAS / 局域网服务器部署**：若通过局域网 IP（例如 `http://192.168.1.50:17800/`）访问，请在环境变量中显式配置：
+  - `ATLAS_OS_ALLOWED_HOSTS=192.168.1.50`（允许访问的 Host，多个用逗号分隔，反向代理场景可设 `*`）
+  - `ATLAS_OS_TRUST_LOCAL_NETS=172.16.0.0/12,192.168.1.0/24`（信任的管理电脑 IP 或家庭内网网段）
+- 若宿主机存有通达信盘后数据目录，可只读挂载 `-v /path/to/new_tdx:/tdx:ro` 并在向导中填写 `/tdx`。
+
+### 方式四：源码运行（开发者）
 
 环境要求：**Python 3.12**、[`uv`](https://docs.astral.sh/uv/)、**Node.js 20+**。
 
@@ -151,21 +187,28 @@ uv run atlas plugin pack my-plugin                                         # 打
 | `packages/atlas-sdk` | 插件开发包：`atlas plugin` 命令行、静态检查、测试夹具（AGPL-3.0 + 插件例外） |
 | `examples/plugins` | 官方示例插件（MIT） |
 | `web/` | 本地版前端（Vite + Preact，双目标构建支持 Chromium 81） |
-| `tools/` | Windows 免安装包构建脚本（`tools/build_portable.py`）与启动器源码 |
+| `tools/` | 多平台打包脚本：Windows 免安装包（`tools/build_portable.py`）与 macOS `.app` 免安装包（`tools/build_macos.py`） |
+| `Dockerfile` / `docker-compose.yml` | 多架构 Docker 镜像（`linux/amd64` + `linux/arm64`）与 Compose 部署模板 |
 | `docs/` | 插件开发者文档 |
 
 ---
 
-## 自行打包 Windows 免安装包
+## 自行打包（Windows / macOS / Docker）
 
 ```powershell
-cd web
-npm run build
-cd ..
+# Windows 64 位免安装包（产物在 var\build\GuhaiAtlasOS-<版本>-win64.zip）
+cd web && npm run build && cd ..
 uv run python -X utf8 tools\build_portable.py
 ```
 
-构建产物位于 `var\build\GuhaiAtlasOS-<版本>-win64.zip`（内嵌 Python 3.12.10 嵌入版、锁定依赖、构建后的前端及 `股海星图.exe` 启动器）。
+```bash
+# macOS 免安装包（需在 macOS 上运行，产物在 var/build/GuhaiAtlasOS-<版本>-macos-<arch>.zip）
+cd web && npm run build && cd ..
+python3 tools/build_macos.py
+
+# 本地构建 Docker 镜像
+docker build -t guhai-atlas-os:local .
+```
 
 ---
 

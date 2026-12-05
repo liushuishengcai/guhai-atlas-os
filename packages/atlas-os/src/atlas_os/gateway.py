@@ -54,7 +54,7 @@ from .screen import Screens, clean_screener_params, clean_values
 from .quotes import QuoteHub
 from .sources.plugin import Datasources, MinuteCache, parse_name, source_name
 from .sources.tq import ANCHOR_TEXT, anchor_path, tq_status
-from .security import HEADER, LOOPBACK, Guard, host_allowed, local_addresses
+from .security import HEADER, Guard, host_allowed, is_local_client, local_addresses
 from . import folders
 from .tdx import TdxLocal
 from . import web
@@ -128,7 +128,7 @@ class SecurityMiddleware:
         client_ip = (scope.get("client") or ("",))[0]
         if not host_allowed(headers.get("host", ""), server_ip, self.state.port):
             return await _send(scope, receive, send, _err("bad_host", "请用本机地址或局域网 IP 访问", 421))
-        if client_ip not in LOOPBACK and not self.state.lan_now:
+        if not is_local_client(client_ip) and not self.state.lan_now:
             return await _send(scope, receive, send, _err("lan_off", "局域网访问已关闭", 403))
         path = scope.get("path", "")
         who = None
@@ -510,7 +510,7 @@ def create_app(state: State) -> Starlette:
 
     # ---------------------------------------------------------------- 局域网配对
     async def pair_request(req, body):
-        if ip_of(req) in LOOPBACK:
+        if is_local_client(ip_of(req)):
             raise ApiError("is_local", "本机访问不用配对", 400)
         return S.guard.request_pair(ip_of(req), req.headers.get("user-agent", ""), body.get("name", ""))
 
@@ -1475,7 +1475,7 @@ def create_app(state: State) -> Starlette:
 
     # ---------------------------------------------------------------- 页面
     def token_for(req: Request) -> str:
-        return S.guard.local_token if (req.client and req.client.host in LOOPBACK) else ""
+        return S.guard.local_token if (req.client and is_local_client(req.client.host)) else ""
 
     built = bool(S.web_dist and (S.web_dist / "modern" / "index.html").exists())
 
