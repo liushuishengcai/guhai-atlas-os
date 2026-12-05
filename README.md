@@ -16,7 +16,8 @@
 开源版可 **100% 离线/本地独立使用**；如果你希望使用社区插件、公开指标/策略、云端远程算法或策略调仓订阅，也可以按需连接股海星图市场（默认市场地址为空，不自动联网，完全由用户自行决定）。
 
 - **官方网站与图文教程**：<https://www.guhaivip.com>
-- **开源仓库**：<https://github.com/liushuishengcai/guhai-atlas-os>
+- **开源仓库（GitHub）**：<https://github.com/liushuishengcai/guhai-atlas-os>
+- **国内镜像（Gitee 码云）**：<https://gitee.com/liushuishengcai/guhai-atlas-os>
 - **安装包下载（Windows / macOS）**：<https://github.com/liushuishengcai/guhai-atlas-os/releases/latest>
 - **Docker 镜像（GHCR）**：`ghcr.io/liushuishengcai/guhai-atlas-os:latest`
 - **股海星图市场地址（可选连接）**：`https://gp.guhaivip.com`
