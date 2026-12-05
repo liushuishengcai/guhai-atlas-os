@@ -1,0 +1,22 @@
+# 测试用的本机插件：定时任务（全市场产出、面向用户的提醒、自己点「运行」）、读产出的数据函数、推送渠道（写到临时目录的文件里）
+id: demo-pub/jobber
+name: 任务示例
+version: "0.1.0"
+publisher: demo-pub
+description: 测试插件定时任务、消息中心和推送渠道用。
+risk_level: signal
+runtime: local
+scope: per_user
+license: MIT
+requires: {core: ">=0.1"}
+permissions: [read:bars, storage, notify, read:holdings, "network:example.com"]
+provides:
+  job:
+    - {id: build, title: 全市场统计, entry: "demo_jobber.jobs:build", schedule: "16:40", after: daily_data, timeout: 120}
+    - {id: watch, title: 持仓提醒, entry: "demo_jobber.jobs:watch", schedule: "15:10", audience: installed, inputs: ["1d"],
+       timeout: 120, on_demand: {per_day: 3, params: [{name: note, type: str, default: ""}]}}
+  data:
+    - {id: product, entry: "demo_jobber.data:product", products: ["demo-pub/jobber"]}
+  notifier:
+    - {id: file, title: 写文件, entry: "demo_jobber.notify:send",
+       fields: [{key: name, label: 文件名, type: text, required: true}, {key: token, label: 密钥, type: secret, required: true}]}

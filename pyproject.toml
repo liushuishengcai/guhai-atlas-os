@@ -1,0 +1,29 @@
+[project]
+name = "guhai-atlas-os-workspace"
+version = "0.1.0"
+description = "股海星图开源版（Guhai Atlas OS）开发工作区根"
+requires-python = ">=3.12,<3.13"
+license = "AGPL-3.0-only"
+dependencies = [
+    "atlas-core",
+    "atlas-os[tq,desktop]",
+    "atlas-sdk",
+]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+atlas-core = { workspace = true }
+atlas-os = { workspace = true }
+atlas-sdk = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/atlas-core/tests", "packages/atlas-os/tests", "packages/atlas-sdk/tests"]
+addopts = "-q --import-mode=importlib"

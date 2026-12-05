@@ -1,0 +1,169 @@
+/* fix-create：界面调整第二批的页面样式（只放这一组页面用到的规则）。 */
+/* 兼容 Chromium 81：不用 flex gap、:is/:where/:has、嵌套等；颜色只用 tokens.css 里的变量。 */
+
+/* ---------------- 行内操作：.act 用在 <button> 上时去掉按钮默认外观 ---------------- */
+button.act { padding: 0; border: 0; background: none; font: inherit; line-height: inherit; }
+.act.danger:hover { color: var(--error); }
+
+/* ---------------- 列表表格（我的策略、我的指标、我的选股公式）：名称 + 下一行小字 ---------------- */
+/* 桌面表格：行内上下留 7px（手机卡片 .mcard 用 ui.css 自己的间距） */
+.tbl.fx-list:not(.mcard) td { height: auto; padding-top: 7px; padding-bottom: 7px; }
+.fx-name { min-width: 0; max-width: 100%; }
+.fx-name > b { display: block; line-height: 1.4; }
+/* 公式第一行：等宽 12px、单行省略（表格里要限宽，省略号才生效） */
+.fx-src { max-width: 28em; margin-top: 2px; font-family: var(--mono); font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--text-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-note { max-width: 28em; margin-top: 2px; font-weight: 400; }
+@media (max-width: 760px) {
+  .fx-src, .fx-note { max-width: 100%; }
+  /* 手机卡片里操作列靠右排在一起（单元格是 space-between 的 flex） */
+  .tbl.mcard td.acts { justify-content: flex-end; }
+}
+
+/* ---------------- 「从模板 / 示例开始」卡片：纵向排，按钮压到底，同一行等高（grid 默认拉伸） ---------------- */
+.tpl-card { display: flex; flex-direction: column; }
+.tpl-card > .tpl-foot { margin-top: auto; padding-top: var(--sp-2); }
+
+/* ---------------- 公式函数说明 ---------------- */
+.tbl.docs-tbl { table-layout: fixed; }
+.docs-tbl td.docs-usage { width: 200px; }
+.docs-tbl td.docs-usage code { font-size: 13px; overflow-wrap: break-word; word-wrap: break-word; }
+@media (max-width: 760px) {
+  .docs-tbl td.docs-usage { width: 140px; }
+  /* 标题、副标题、搜索框上下堆叠 */
+  .page-h.docs-head { flex-direction: column; align-items: stretch; }
+  .page-h.docs-head > * + * { margin-left: 0; margin-top: var(--sp-2); }
+  .page-h.docs-head > .grow { display: none; }
+  .page-h.docs-head .docs-search { width: 100% !important; }
+}
+
+/* ---------------- 开发者中心：五个统计块一行放下，宽度不够自动换行（2026-11-28）；手机上两列 ---------------- */
+.grid.dev-tiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); grid-gap: var(--sp-3); }
+@media (max-width: 760px) {
+  .grid.dev-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: var(--sp-2); }
+}
+
+/* ---------------- 作品详情 ---------------- */
+.crumb { margin-bottom: var(--sp-3); font-size: var(--fs-13); color: var(--text-3); }
+.crumb a { color: var(--text-2); }
+.crumb a:hover { color: var(--link); }
+.crumb .sep { margin: 0 6px; color: var(--text-3); }
+.crumb .cur { color: var(--text-3); }
+h1.work-title { margin: 0; font-size: var(--fs-24); line-height: 1.3; }
+/* 公式代码块：等宽、不折行，太长横向滚动 */
+.src-view.work-code { margin: 0; font-family: var(--mono); font-size: 13px; line-height: 1.6; white-space: pre; word-break: normal;
+  overflow-wrap: normal; word-wrap: normal; overflow: auto; }
+
+/* 我的策略：最大回撤不按涨跌上色；和修改时间之间留空 */
+.fx-list td.dd, .fx-list th.dd { color: var(--text-2); padding-right: var(--sp-5); }
+
+/* ---------------- 三个中心的卡片按类型上色（2026-11-30 用户定，设计规范 3.2）----------------
+   策略用「涨」的颜色（--rise，默认红；设成绿涨红跌的跟着变。2026-11-30 用户定：原来的青绿色看着像亏）；指标都用暖色（2026-11-30 用户定）：主图指标金、副图指标橙、选股指标玫红；插件按挂的导航分组用板块色。
+   --mk 是这张卡的类型色：顶边色带 + 顶部一层很淡的渐变 + 图标底块；底色透明度用伪元素的 opacity 做（Chromium 81 没有 color-mix）。 */
+.mk-strategy { --mk: var(--rise); }
+.mk-main { --mk: var(--gold); }
+.mk-sub { --mk: var(--mk-orange); }
+.mk-screen { --mk: var(--mk-rose); }
+.mk-g-overview { --mk: var(--brand); }
+.mk-g-trade { --mk: var(--dom-trade); }
+.mk-g-market { --mk: var(--dom-market); }
+.mk-g-research { --mk: var(--dom-research); }
+.mk-g-create { --mk: var(--dom-create); }
+.mk-g-info { --mk: var(--info); }
+.mk-g-me, .mk-g-none { --mk: var(--n-6); }
+
+.mk { position: relative; border-top: 3px solid var(--mk); transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease; }
+.mk::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 88px; background: linear-gradient(var(--mk), transparent); opacity: .1; pointer-events: none; border-radius: 9px 9px 0 0; }
+.mk > * { position: relative; }
+.mk:hover { border-color: var(--mk); box-shadow: 0 6px 20px rgba(15, 23, 42, .1); transform: translateY(-1px); }
+.tpl-card.mk { border-top-width: 3px; }
+
+.mk-ico { position: relative; flex: none; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--mk); }
+.mk-ico::before { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; background: var(--mk); opacity: .15; }
+.mk-ico svg { position: relative; }
+.mk-head { display: flex; flex-direction: column; min-width: 0; }
+.mk-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+.mk-kind { font-size: var(--fs-12); color: var(--mk); font-weight: 600; line-height: 1.3; }
+
+/* 数字块：上架后收益最大（涨红跌绿），其次标准回测、最大回撤 */
+.mk-kpis { display: flex; align-items: flex-end; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 8px 12px; }
+.mk-kpi { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.mk-kpi + .mk-kpi { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--border); }
+.mk-kpi-l, .mk-kpi-n { font-size: var(--fs-12); font-weight: 400; color: var(--text-3); white-space: nowrap; }
+.mk-kpi b { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.35; }
+.mk-kpi.big { flex-grow: 1.6; }
+.mk-kpi.big b { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.mk-kpi.rise b { color: var(--rise); } .mk-kpi.fall b { color: var(--fall); }
+
+/* ---------------- 策略实盘排行榜：金银铜领奖台 ---------------- */
+.rank-card { position: relative; border-top: 3px solid var(--gold); }
+.rank-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 120px; background: linear-gradient(var(--gold), transparent); opacity: .1; pointer-events: none; border-radius: 9px 9px 0 0; }
+.rank-card > * { position: relative; }
+.rank-ico { color: var(--gold); display: inline-flex; }
+.rank-1 { --medal: var(--gold); } .rank-2 { --medal: var(--silver); } .rank-3 { --medal: var(--bronze); }
+.rank-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: var(--sp-3); align-items: end; }
+.rank-item { position: relative; display: block; color: var(--text); text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--medal);
+  border-radius: var(--r-lg); padding: 12px 14px; transition: box-shadow .15s ease, transform .15s ease; }
+.rank-item::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 70px; background: linear-gradient(var(--medal), transparent); opacity: .12; pointer-events: none; border-radius: 8px 8px 0 0; }
+.rank-item > * { position: relative; }
+.rank-item:hover { color: var(--text); text-decoration: none; box-shadow: 0 6px 20px rgba(15, 23, 42, .12); transform: translateY(-2px); }
+.rank-podium .rank-1 { order: 2; padding-top: 22px; padding-bottom: 18px; }
+.rank-podium .rank-2 { order: 1; } .rank-podium .rank-3 { order: 3; }
+.rank-medal { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--medal); color: #fff; font-weight: 700; font-size: 13px; flex: none; }
+.rank-title { color: var(--medal); font-weight: 700; }
+.rank-name { margin-top: 8px; font-size: 15px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rank-ret { margin-top: 4px; font-size: 28px; font-weight: 700; line-height: 1.2; }
+.rank-podium .rank-1 .rank-ret { font-size: 34px; }
+.rank-stats { margin-top: 8px; color: var(--text-2); }
+.rank-stats span { margin-right: 12px; white-space: nowrap; }
+.rank-empty { display: flex; align-items: center; }
+.rank-slots { display: flex; align-items: flex-end; flex: none; margin-right: var(--sp-4); }
+.rank-slot { width: 40px; margin-right: 4px; display: flex; justify-content: center; padding-top: 6px; border: 1px dashed var(--medal); border-bottom: 0; border-radius: 8px 8px 0 0; }
+.rank-slot .rank-medal { width: 22px; height: 22px; font-size: 12px; opacity: .85; }
+.rank-slot.rank-1 { height: 58px; } .rank-slot.rank-2 { height: 44px; } .rank-slot.rank-3 { height: 34px; }
+@media (max-width: 700px) {
+  .rank-podium { grid-template-columns: minmax(0, 1fr); }
+  .rank-podium .rank-1 { order: 1; padding-top: 12px; padding-bottom: 12px; } .rank-podium .rank-2 { order: 2; } .rank-podium .rank-3 { order: 3; }
+}
+
+/* 上架（2026-11-30）：策略中心、指标中心「我的」列表里的上架一列——状态标签 + 上架 / 管理按钮 */
+.list-col { min-width: 150px; white-space: normal; }
+.list-cell { display: inline-flex; flex-wrap: wrap; align-items: center; }
+.list-cell > * { margin: 2px 6px 2px 0; }
+
+/* 开发者中心：入驻状态一行、去哪里上架（三个中心的「我的」） */
+.dev-status { display: flex; flex-wrap: wrap; align-items: center; }
+.dev-status > .tag { margin-right: 8px; }
+.grid.dev-where { grid-gap: var(--sp-3); }
+.dev-where-item { display: flex; flex-direction: column; padding: 12px 14px; border: 1px solid var(--border); border-top: 3px solid var(--dom-create); border-radius: var(--r-md);
+  background: var(--surface); color: var(--text); text-decoration: none; transition: box-shadow .15s, transform .15s; }
+.dev-where-item:hover { box-shadow: var(--shadow-2); transform: translateY(-1px); text-decoration: none; }
+.dev-where-item > * + * { margin-top: 4px; }
+@media (max-width: 700px) { .grid.dev-where { grid-template-columns: minmax(0, 1fr); grid-gap: var(--sp-2); } }
+
+/* 插件中心「我的」：上面一行说明 + 开发文档按钮；下面「我做的插件」 */
+.plg-mine-head { align-items: center; }
+.plg-made { margin-top: var(--sp-4); }
+/* 策略卡片数字块下面一行：回测累计收益 · 最大回撤（2026-12-01） */
+.mk-kpi-foot { margin-top: 6px; padding-left: 2px; }
+.mk-kpi-foot b { font-weight: 600; color: var(--text); }
+.mk-kpi-foot b.rise { color: var(--rise); } .mk-kpi-foot b.fall { color: var(--fall); }
+/* 每天调仓卡（策略中心「我的」最上面，2026-12-01）：开启自己的策略一行、空状态、添加了没订阅的 */
+.sig-add { margin-bottom: var(--sp-3); }
+.sig-empty, .sig-added { margin-top: var(--sp-3); }
+/* 策略订阅开关（sub-switch.jsx，2026-12-01）：开关 + 到期日 + 自动续订；卡片、表格里紧凑一行 */
+.sub-ctl { display: inline-flex; align-items: center; flex-wrap: wrap; }
+.sub-ctl > * { margin-right: var(--sp-2); }
+.sub-ctl > *:last-child { margin-right: 0; }
+.sub-ctl .sub-sw { cursor: pointer; }
+.sub-ctl .sub-sw b { white-space: nowrap; }
+.sub-ctl[data-sub-on="1"] .sub-sw b { color: var(--rise); }
+.sub-ctl .switch input:checked + span { background: var(--brand); }
+.sub-auto { display: inline-flex; align-items: center; white-space: nowrap; cursor: pointer; }
+.sub-auto input { margin: 0 4px 0 0; }
+.sub-box { padding: var(--sp-3); border: 1px solid var(--brand-bd); background: var(--brand-weak); border-radius: var(--r-md); }
+.sub-box > * + * { margin-top: var(--sp-2); }
+.sub-tier { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: var(--r-md); cursor: pointer; }
+.sub-tier input { margin: 0 6px 0 0; }
+.sub-tier.on { border-color: var(--brand); background: var(--brand-weak); color: var(--brand); font-weight: 600; }
+.mk-sub-row { padding: 6px 10px; border: 1px dashed var(--brand-bd); border-radius: var(--r-md); }

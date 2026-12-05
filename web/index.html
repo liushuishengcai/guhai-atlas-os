@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>股海星图</title>
+  <script data-platform>
+    // 兼容旧版通达信链接（11.4）：#/risk?...&tdx=1&code=600519&sc=1 → 轻量图表入口，不加载工作台外壳。
+    // 必须在任何渲染之前执行，且只用 ES5。（工作台已经打开时只改 # 的情况由 src/lib/tdx.js 的 handleTdxHash 接住）
+    (function () {
+      var h = location.hash, i = h.indexOf('?');
+      if (i < 0) return;
+      var q = h.slice(i + 1), m = /(?:^|&)tdx=1(?:&|$)/.test(q);
+      if (!m) return;
+      var code = (q.match(/(?:^|&)code=([^&]*)/) || [])[1] || '';
+      var sc = (q.match(/(?:^|&)sc=([^&]*)/) || [])[1] || '';
+      location.replace('/tdx?code=' + code + '&sc=' + sc);
+    })();
+  </script>
+  <meta name="theme-color" content="#c2283d" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

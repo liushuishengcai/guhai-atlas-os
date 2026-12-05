@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>股海星图开源版</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1f2328; --muted:#667085; --line:#e4e7ec; --primary:#2f6fed; --warn:#b54708; --ok:#067647; --bad:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.6 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:14px 20px; background:#14213d; color:#fff; display:flex; align-items:center; justify-content:space-between; }
+  header b { font-size:16px; }
+  main { max-width:920px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:14px; }
+  .card h2 { margin:0 0 10px; font-size:15px; }
+  .muted { color:var(--muted); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input[type=text] { flex:1; min-width:220px; padding:7px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { padding:7px 14px; border:1px solid var(--primary); background:var(--primary); color:#fff; border-radius:6px; font:inherit; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--primary); }
+  button.danger { background:#fff; color:var(--bad); border-color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .code { font:600 22px/1.2 Consolas, monospace; letter-spacing:4px; }
+  .notice { background:#fffaeb; border:1px solid #fedf89; color:#93370d; padding:8px 12px; border-radius:6px; margin-bottom:10px; }
+  pre { background:#f2f4f7; padding:8px; border-radius:6px; overflow:auto; max-height:240px; }
+</style>
+</head>
+<body>
+<header><b>股海星图开源版</b><span id="ver" class="muted"></span></header>
+<main>
+  <div id="remote" class="notice" style="display:none">这台设备是通过局域网访问的。设置、建库、配对管理只能在电脑上操作。</div>
+  <div id="pairs" class="card" style="display:none">
+    <h2>有设备请求连接</h2>
+    <p class="muted">核对手机上显示的配对码一致后再允许。不认识的设备请拒绝。</p>
+    <table id="pairTable"></table>
+  </div>
+
+  <div class="card">
+    <h2>1. 通达信目录</h2>
+    <p class="muted">开源版读你电脑上通达信下载的盘后数据（只读，不改通达信的文件）。在通达信里先「盘后数据下载」日线和 5 分钟线。</p>
+    <div class="row"><input type="text" id="tdx" placeholder="例如 D:\new_tdx"><button id="tdxSave">检查并保存</button></div>
+    <div id="tdxInfo" class="muted" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. 建库</h2>
+    <p class="muted">把通达信日线整理成本地 K 线库（全市场一次约几分钟）。以后每天收盘、通达信下载完数据后再点一次。</p>
+    <div class="row"><button id="build">开始建库</button><span id="buildInfo"></span></div>
+    <div id="panelInfo" class="muted" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>3. 试一下</h2>
+    <div class="row"><input type="text" id="q" placeholder="代码、名称，例如 600519 或 茅台"><button class="ghost" id="search">搜索</button></div>
+    <table id="results" style="margin-top:8px"></table>
+    <pre id="barsOut" style="display:none"></pre>
+  </div>
+
+  <div class="card" id="lanCard">
+    <h2>局域网访问</h2>
+    <p class="muted">同一个 WiFi 里的手机、平板可以打开 <b id="lanUrl"></b> 访问。新设备第一次打开要配对：手机上会显示 6 位配对码，回到这台电脑上点「允许」。</p>
+    <div class="row"><button class="ghost" id="ticket">生成扫码配对链接</button><span id="ticketOut" class="muted"></span></div>
+    <h2 style="margin-top:14px">已配对的设备</h2>
+    <table id="devTable"></table>
+  </div>
+</main>
+<script>
+(function () {
+  var meta = document.querySelector('meta[name="atlas-local-token"]');
+  var token = (meta && meta.content) || localStorage.getItem("atlas-device-token") || "";
+  var isLocal = !!(meta && meta.content);
+  if (!token) { location.href = "/pair"; return; }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function api(path, method, body) {
+    return fetch(path, { method: method || "GET", headers: { "X-Atlas-Token": token, "Content-Type": "application/json" },
+                         body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { if (r.status === 401 && !isLocal) { localStorage.removeItem("atlas-device-token"); location.href = "/pair"; } throw (j.error || {message: r.status}); } return j; }); });
+  }
+  if (!isLocal) { $("remote").style.display = ""; ["tdxSave", "build", "ticket"].forEach(function (id) { $(id).disabled = true; }); $("lanCard").style.display = "none"; }
+
+  function refresh() {
+    api("/api/v1/system/status").then(function (s) {
+      $("ver").textContent = "v" + s.version;
+      if (!$("tdx").value) $("tdx").value = s.tdx_root || "";
+      var p = s.panel || {};
+      $("panelInfo").innerHTML = p.ready ? ('<span class="ok">K 线库已就绪</span>：' + p.symbols + ' 只，' + p.first_day + ' 至 ' + p.last_day + '；证券 ' + s.securities + ' 只')
+                                         : '<span class="warn">还没有 K 线库</span>';
+      var b = s.build || {};
+      $("buildInfo").innerHTML = b.state === "running" ? ('正在建库：' + esc(b.step)) : b.state === "failed" ? ('<span class="bad">失败：' + esc(b.error) + '</span>')
+                                 : b.state === "done" ? ('<span class="ok">完成</span> ' + esc(b.finished)) : "";
+      $("build").disabled = !isLocal || b.state === "running" || !s.tdx_root;
+      $("lanUrl").textContent = s.lan ? ("http://<这台电脑的局域网 IP>:" + s.port) : "（已关闭）";
+    }).catch(function () {});
+    if (!isLocal) return;
+    if (!$("tdx").value) api("/api/v1/setup/tdx").then(function (c) { if (c.root && !$("tdx").value) $("tdx").value = c.root; showCheck(c); }).catch(function () {});
+    api("/api/v1/pair/pending").then(function (r) {
+      $("pairs").style.display = r.items.length ? "" : "none";
+      $("pairTable").innerHTML = r.items.map(function (x) {
+        return '<tr><td><span class="code">' + esc(x.code) + '</span></td><td>' + esc(x.name) + '<br><span class="muted">' + esc(x.ip) + ' · ' + esc(x.ua.slice(0, 60)) + '</span></td>'
+             + '<td><button data-ok="' + esc(x.id) + '">允许</button> <button class="danger" data-no="' + esc(x.id) + '">拒绝</button></td></tr>';
+      }).join("");
+    }).catch(function () {});
+    api("/api/v1/devices").then(function (r) {
+      $("devTable").innerHTML = r.items.length ? r.items.map(function (d) {
+        return '<tr><td>' + esc(d.name) + '</td><td class="muted">' + esc(d.ip) + '<br>最近 ' + esc(d.last_seen || d.created_at) + '</td><td><button class="danger" data-rm="' + d.id + '">移除</button></td></tr>';
+      }).join("") : '<tr><td class="muted">还没有</td></tr>';
+    }).catch(function () {});
+  }
+  function showCheck(c) {
+    $("tdxInfo").innerHTML = c.ok ? ('<span class="ok">找到通达信日线</span>，最新到 ' + esc(c.last_day) + (c.minute5 ? '；有 5 分钟线' : '；<span class="warn">没有 5 分钟线</span>') + (c.gbbq ? '' : '；<span class="warn">没有除权文件，K 线不能复权</span>'))
+                                  : '<span class="bad">' + esc(c.message || "这个目录里没有通达信日线") + '</span>';
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.dataset.ok || t.dataset.no) api("/api/v1/pair/decide", "POST", { id: t.dataset.ok || t.dataset.no, approve: !!t.dataset.ok }).then(refresh, alertErr);
+    if (t.dataset.rm && confirm("移除后这台设备要重新配对，确定？")) api("/api/v1/devices/" + t.dataset.rm, "DELETE").then(refresh, alertErr);
+    if (t.dataset.sym) api("/api/v1/bars/1d/" + t.dataset.sym + "?limit=5").then(function (b) {
+      $("barsOut").style.display = ""; $("barsOut").textContent = JSON.stringify(b, null, 1);
+    }, function (err) { $("barsOut").style.display = ""; $("barsOut").textContent = err.message; });
+  });
+  function alertErr(e) { alert(e.message || e); }
+  $("tdxSave").onclick = function () { api("/api/v1/setup/tdx", "POST", { root: $("tdx").value.trim() }).then(function (r) { showCheck(r.check); refresh(); }, function (e) { showCheck(e.check || { ok: false, message: e.message }); }); };
+  $("build").onclick = function () { api("/api/v1/data/build", "POST").then(refresh, alertErr); };
+  $("search").onclick = function () {
+    api("/api/v1/securities/search?q=" + encodeURIComponent($("q").value)).then(function (r) {
+      $("results").innerHTML = r.items.map(function (x) { return '<tr><td>' + esc(x.symbol) + '</td><td>' + esc(x.name) + '</td><td><button class="ghost" data-sym="' + esc(x.symbol) + '">最近 5 根日线</button></td></tr>'; }).join("") || '<tr><td class="muted">没找到</td></tr>';
+    }, alertErr);
+  };
+  $("ticket").onclick = function () {
+    api("/api/v1/pair/new-ticket", "POST").then(function (t) {
+      $("ticketOut").textContent = "在手机浏览器打开：http://<这台电脑的局域网 IP>:" + location.port + "/pair#ticket=" + t.ticket + "（5 分钟内有效，只能用一次）";
+    }, alertErr);
+  };
+  refresh();
+  setInterval(refresh, 3000);
+})();
+</script>
+</body>
+</html>

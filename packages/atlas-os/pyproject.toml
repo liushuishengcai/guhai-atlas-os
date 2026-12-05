@@ -1,0 +1,32 @@
+[project]
+name = "atlas-os"
+version = "0.1.0"
+description = "股海星图开源版的本地运行时：单人、本机、不用登录"
+requires-python = ">=3.12,<3.13"
+license = "AGPL-3.0-only"
+dependencies = [
+    "atlas-core",
+    "starlette>=0.40",
+    "uvicorn>=0.30",
+    "orjson>=3.10",
+    "cryptography>=43",
+]
+
+[project.optional-dependencies]
+# 通达信本地 TQ：通达信的 tqcenter.py 要用 pandas（TQ 子进程里加载，网关本身不用）
+tq = ["pandas>=2.2"]
+# 桌面模式（免安装包）：托盘图标
+desktop = ["pystray>=0.19; sys_platform == 'win32'", "pillow>=10; sys_platform == 'win32'"]
+
+[project.scripts]
+atlas-os = "atlas_os.cli:main"
+
+[tool.uv.sources]
+atlas-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/atlas_os"]

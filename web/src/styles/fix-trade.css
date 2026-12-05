@@ -1,0 +1,170 @@
+/* fix-trade：界面调整第二批的页面样式（只放这一组页面用到的规则）。 */
+
+/* ---------------- 行内操作：button 形式的 .act（与链接同样式，去掉按钮外观） ---------------- */
+button.act { background: none; border: 0; padding: 0; font: inherit; line-height: inherit; }
+td.acts, th.acts { text-align: right; }
+
+/* ---------------- 账号与设备 ---------------- */
+/* AI 模型密钥：标签在上，输入框统一宽度 */
+.ai-form .input { width: 360px; max-width: 100%; }
+/* 推送渠道：渠道名（粗体）单独一行，说明另起 */
+.push-wrap b { display: block; }
+@media (max-width: 760px) {
+  .ai-form .input { width: 100%; }
+  /* 推送渠道的表单行（种类 / 地址 / 开通、令牌 / 开通）改成纵向排列，输入框占满 */
+  .push-wrap .row[style*="flex-end"] { flex-direction: column; align-items: stretch !important; }
+  .push-wrap .row[style*="flex-end"] > * + * { margin-left: 0; margin-top: var(--sp-2); }
+  .push-wrap .row[style*="flex-end"] > .btn { align-self: flex-start; }
+  .push-wrap .input, .push-wrap .select { width: 100% !important; }
+}
+
+/* ---------------- 交易管理 ---------------- */
+/* 自建股票池：批量加入的文本框至少 4 行、占满宽度，按钮在下方左对齐 */
+.pool-bulk textarea.input { display: block; width: 100%; min-height: 112px; resize: vertical; box-sizing: border-box; }
+/* 持仓台账：内容、备注允许换行 */
+.tbl td.log-text { white-space: normal; overflow-wrap: break-word; word-wrap: break-word; line-height: 1.5; }
+@media (min-width: 761px) { .tbl td.log-text { min-width: 160px; max-width: 420px; padding-top: 6px; padding-bottom: 6px; } }
+
+/* ---------------- 积分钱包、会员中心 ---------------- */
+.btn-why { margin-top: var(--sp-1); }
+.member-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); grid-gap: var(--sp-4); align-items: start; }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); grid-gap: var(--sp-3); }
+.plan-grid .plan-card { width: auto; display: flex; flex-direction: column; }
+.plan-card .plan-foot { margin-top: auto; }
+@media (max-width: 900px) { .member-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  /* 钱包统计块：两列两行 */
+  .stats-2x2.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------------- 插件市场：卡片等高，底部一行压到底 ---------------- */
+.market-card { display: flex; flex-direction: column; }
+.market-card .market-foot { margin-top: auto; padding-top: var(--sp-2); }
+
+/* ---------------- 我的插件：长内容换行，表格不溢出 ---------------- */
+.plg-tbl td.plg-kinds, .plg-tbl td.plg-wrap, .plg-tbl td.plg-deps { white-space: normal; }
+.plg-tbl td.plg-kinds .tag { margin: 2px 4px 2px 0; }
+.plg-tbl td.acts > * + * { margin-left: var(--sp-2); }
+/* 桌面才限宽（手机上表格会变卡片，不要限宽） */
+@media (min-width: 761px) {
+  .plg-tbl td { padding-top: 6px; padding-bottom: 6px; }
+  .plg-tbl td.plg-kinds { max-width: 180px; }
+  .plg-tbl td.plg-wrap { max-width: 220px; }
+  .plg-tbl td.plg-deps { max-width: 200px; }
+  .plg-tbl td.acts { width: 1%; }
+}
+
+/* ---------------- 条件选股：手机上控件统一左对齐、占满宽度 ---------------- */
+@media (max-width: 760px) {
+  .screen-page .screen-row > * + * { margin-left: 0; }
+  .screen-page .screen-row .screen-lbl { width: 100%; margin-bottom: var(--sp-1); }
+  .screen-page .screen-row .select, .screen-page .screen-row .input { width: 100% !important; }
+  .screen-page .screen-row > .small { width: 100%; margin-top: var(--sp-1); }
+  .screen-page .screen-scope { display: flex; width: 100%; margin: 0; padding: 4px 0; }
+}
+
+/* 复查后补：我的插件依赖名不在连字符处断开；条件选股范围复选框手机上两列 */
+.dep-name { white-space: nowrap; }
+.withdraw-why { display: block; color: var(--warning); margin-top: var(--sp-1); }
+@media (max-width: 760px) {
+  .screen-scopes label, .screen-scope { display: inline-block; width: 48%; margin: 0 0 var(--sp-1) 0 !important; }
+}
+
+/* ---------------- 持仓、观察池：操作区、⋯ 菜单、表头排序、复盘笔记、卖出（2026-11-27） ---------------- */
+/* 操作区：卖出 · 笔记 n · ⋯ 一行排齐 */
+/* 操作多了一列宽：桌面上两张表的单元格左右内边距收一点，1440 宽不出横向滚动条 */
+@media (min-width: 761px) {
+  .hold-tbl th, .hold-tbl td, .watch-tbl th, .watch-tbl td { padding-left: calc(var(--cell-px) - 2px); padding-right: calc(var(--cell-px) - 2px); }
+  .hold-tbl td.pnl-cell { min-width: 132px; }
+  .hold-tbl td.acts > * + *, .watch-tbl td.acts > * + * { margin-left: var(--sp-2); }
+  .hold-tbl th:first-child, .hold-tbl td:first-child, .watch-tbl th:first-child, .watch-tbl td:first-child { padding-left: var(--cell-px); }
+  .hold-tbl th:last-child, .hold-tbl td:last-child, .watch-tbl th:last-child, .watch-tbl td:last-child { padding-right: var(--cell-px); }
+  .watch-tbl .note-peek { max-width: 160px; }
+}
+.hold-tbl td.acts, .watch-tbl td.acts { width: 1%; }
+/* 有插件列时（has-cols）收紧，1440 宽（带侧栏）整表放得下、不出横向滚动条（否则右侧固定的操作列会盖住后几列）：
+   单元格内边距、插件文字列宽度、盈亏条、操作按钮都收一点；没有插件列、右边还有一栏卡片时，1600 宽以下不显示走势小图 */
+@media (min-width: 761px) {
+  .has-cols th, .has-cols td { padding-left: calc(var(--cell-px) - 4px); padding-right: calc(var(--cell-px) - 4px); }
+  .tbl.has-cols .col-cell.l { min-width: 8.5em; max-width: 9em; }
+  .hold-tbl.has-cols td.pnl-cell { min-width: 96px; }
+  .hold-tbl.has-cols td.weight-cell { min-width: 76px; }            /* 占比、市值已经上下两行 */
+  .hold-tbl.has-cols .pnl-cell .tnum { white-space: normal; }      /* 盈亏金额、百分比放不下就上下两行 */
+  .has-cols thead th { white-space: normal; word-break: keep-all; }  /* 表头「占比 · 市值」这类放不下就在「·」两边折行，不拆词 */
+  .has-cols td.acts > * + * { margin-left: var(--sp-1); }
+  .has-cols .acts .act, .has-cols .acts button.act { padding-left: 6px; padding-right: 6px; }
+}
+@media (min-width: 761px) and (max-width: 1599px) {
+  .hold-tbl:not(.has-cols) .spark-cell { display: none; }
+}
+.note-n { color: var(--text); font-weight: 600; }
+button.act.row-menu-btn { padding: 2px 6px; font-size: var(--fs-14); line-height: 18px; letter-spacing: 1px; border-radius: var(--r-sm); }
+button.act.row-menu-btn:hover, button.act.row-menu-btn[aria-expanded="true"] { background: var(--brand-weak); border-color: var(--brand-bd); color: var(--brand); text-decoration: none; }
+.row-menu { display: inline-block; vertical-align: middle; }
+.row-menu-pop { position: fixed; z-index: 45; min-width: 136px; padding: 4px 0; background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: var(--r-md); box-shadow: var(--shadow-2); text-align: left; white-space: nowrap; }
+.row-menu-i { display: block; width: 100%; box-sizing: border-box; padding: 7px 14px; border: 0; background: none; font: inherit; font-size: var(--fs-13);
+  line-height: 20px; color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+.row-menu-i:hover { background: var(--hover); text-decoration: none; color: var(--text); }
+.row-menu-i:disabled { color: var(--text-3); cursor: default; background: none; }
+.row-menu-i.danger { color: var(--error); }
+.row-menu-sep { height: 1px; margin: 4px 0; background: var(--border); }
+.row-menu-note { max-width: 200px; padding: 4px 14px 6px; font-size: var(--fs-12); line-height: 1.5; color: var(--text-3); white-space: normal; }
+/* 表头排序：当前排序的列标题颜色加深 */
+.tbl th.sortable:hover, .tbl th.sorted { color: var(--text); }
+.tbl th .sort-ind { font-weight: 600; }
+/* 观察池「备注 · 最新笔记」：一行省略，悬停看全文 */
+.note-peek { display: block; max-width: 220px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.note-peek:hover { text-decoration: underline; }
+.m-card-f .note-cell { min-width: 0; }
+.m-card-f .note-peek { max-width: 100%; }
+/* 复盘笔记抽屉 */
+.note-drawer textarea.input { display: block; width: 100%; box-sizing: border-box; min-height: 112px; resize: vertical; }
+.note-list { list-style: none; margin: 0; padding: 0; }
+.note-item { padding: var(--sp-3) 0; border-top: 1px solid var(--border); }
+.note-item:first-child { border-top: 0; padding-top: 0; }
+.note-body { margin-top: var(--sp-1); white-space: pre-wrap; overflow-wrap: break-word; word-wrap: break-word; line-height: 1.7; }
+/* 卖出弹窗：两列表单，手机一列 */
+.sell-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-gap: var(--sp-3); }
+.sell-grid .input, .sell-grid .date-in, .sell-grid .date-in-btn { width: 100%; box-sizing: border-box; }
+.sell-qty { align-items: center; }
+.sell-qty .input { flex: 1; min-width: 0; }
+.sell-qty > * + * { margin-left: var(--sp-2); }
+.sell-sum { line-height: 1.7; }
+/* 添加持仓：标签顶部对齐，提示在输入框下面；按钮和输入框同一高度 */
+.add-form.add-holding { align-items: flex-start; }
+.add-holding .add-actions { padding-top: 22px; }
+.add-holding .field .hint, .add-holding .field .err { max-width: 240px; white-space: normal; }
+@media (max-width: 760px) {
+  .sell-grid { grid-template-columns: minmax(0, 1fr); }
+  .drawer.notes-drawer { width: 100vw; max-width: 100vw; border-left: 0; }
+  .add-holding .add-actions { padding-top: 0; }
+  .add-holding .field .hint, .add-holding .field .err { max-width: none; }
+  .m-card-f .acts > * + * { margin-left: var(--sp-3); }
+}
+/* 插件列多、表格要横向滚动时，操作列固定在右侧，不用滚到最右才能点「卖出 / 笔记 / ⋯」 */
+.hold-tbl th.acts, .hold-tbl td.acts, .watch-tbl th.acts, .watch-tbl td.acts {
+  position: -webkit-sticky; position: sticky; right: 0; z-index: 1; background: var(--surface); border-left: 1px solid var(--border); }
+.hold-tbl thead th.acts, .watch-tbl thead th.acts { z-index: 2; background: var(--surface-2); }
+/* 勾选列（持仓诊断、买点诊断只诊断勾选的）：窄列，和股票名称之间留一点空 */
+.hold-tbl th.pick, .hold-tbl td.pick, .watch-tbl th.pick, .watch-tbl td.pick { width: 1%; padding-right: 0; text-align: center; }
+.pick-box { width: 16px; height: 16px; margin: 0; vertical-align: middle; cursor: pointer; accent-color: var(--brand); }   /* Chromium 81 不认 accent-color，用系统默认样式 */
+.m-card-h .m-pick { margin: 2px var(--sp-2) 0 0; }
+.m-pick-all { display: flex; align-items: center; padding: var(--sp-2) var(--sp-3) 0; }
+.m-pick-all .pick-box { margin-right: var(--sp-2); }
+/* 小提示（2026-11-28）：鼠标移上去或手指点一下（获得焦点）显示 data-tip，例如插件中心「AI 类」标签 */
+.tip { position: relative; display: inline-flex; cursor: help; outline: none; }
+/* 气泡从标签右边往左展开（标签都在卡片右上角），宽度不超过屏幕；不显示时 display:none——只设透明的话它仍占布局，
+   往右伸出屏幕把整页撑宽，手机浏览器就把插件市场整页缩小显示（2026-11-29） */
+.tip::after { content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 260px;
+  max-width: min(260px, calc(100vw - 32px));
+  padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow-2); font-size: var(--fs-12); font-weight: 400; line-height: 1.5; white-space: normal; text-align: left;
+  display: none; pointer-events: none; }
+.tip:hover::after, .tip:focus::after { display: block; }
+.tip:focus .tag { box-shadow: 0 0 0 2px var(--brand-weak); }
+/* 插件名称和简介（2026-11-28）：表格里的简介只显示两行，审核时长文换行 */
+.listing-desc { max-width: 520px; white-space: normal !important; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.listing-long { white-space: normal !important; line-height: 1.6; }

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配对 · 股海星图开源版</title>
+<style>
+  body { margin:0; font:15px/1.6 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background:#f6f7f9; color:#1f2328; }
+  main { max-width:420px; margin:10vh auto; background:#fff; border:1px solid #e4e7ec; border-radius:10px; padding:24px; text-align:center; }
+  h1 { font-size:18px; margin:0 0 8px; }
+  .muted { color:#667085; }
+  .code { font:600 36px/1.2 Consolas, monospace; letter-spacing:8px; margin:18px 0; }
+  input { width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #e4e7ec; border-radius:6px; font:inherit; margin:10px 0; }
+  button { padding:8px 18px; border:0; background:#2f6fed; color:#fff; border-radius:6px; font:inherit; }
+  .bad { color:#b42318; }
+</style>
+</head>
+<body>
+<main>
+  <h1>连接到这台电脑上的股海星图</h1>
+  <div id="step1">
+    <p class="muted">这台设备第一次访问，需要在电脑上确认一次。</p>
+    <input id="name" placeholder="给这台设备起个名字，例如「我的手机」" maxlength="30">
+    <button id="go">申请连接</button>
+  </div>
+  <div id="step2" style="display:none">
+    <p>请到电脑上打开股海星图，核对配对码后点「允许」：</p>
+    <div class="code" id="code"></div>
+    <p class="muted" id="wait">等待电脑确认…（5 分钟内有效）</p>
+  </div>
+  <p id="msg" class="bad"></p>
+</main>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function post(path, body) {
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw (j.error || {}); return j; }); });
+  }
+  function done(token) { localStorage.setItem("atlas-device-token", token); location.href = "/"; }
+  var m = /ticket=([A-Za-z0-9_\-]+)/.exec(location.hash);
+  if (m) {
+    post("/api/v1/pair/ticket", { ticket: m[1], name: "扫码配对的设备" }).then(function (r) { done(r.token); },
+      function (e) { $("msg").textContent = e.message || "配对失败"; });
+    return;
+  }
+  $("go").onclick = function () {
+    post("/api/v1/pair/request", { name: $("name").value }).then(function (r) {
+      $("step1").style.display = "none"; $("step2").style.display = ""; $("code").textContent = r.code;
+      var timer = setInterval(function () {
+        fetch("/api/v1/pair/status/" + r.request).then(function (x) { return x.json(); }).then(function (s) {
+          if (s.status === "approved") { clearInterval(timer); done(s.token); }
+          else if (s.status === "denied") { clearInterval(timer); $("wait").textContent = ""; $("msg").textContent = "电脑上拒绝了这次连接。"; }
+          else if (s.status === "expired") { clearInterval(timer); $("wait").textContent = ""; $("msg").textContent = "配对码过期了，请刷新页面重新申请。"; }
+        });
+      }, 2000);
+    }, function (e) { $("msg").textContent = e.message || "申请失败"; });
+  };
+})();
+</script>
+</body>
+</html>

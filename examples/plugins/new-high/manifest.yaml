@@ -1,0 +1,25 @@
+# 示例选股器：在「条件选股」页面里能选；选股范围、去掉 ST、补名称由框架做
+id: atlas-examples/new-high
+name: 新高与放量（示例）
+version: "1.0.0"
+publisher: atlas-examples
+description: 两个选股条件：收盘价创最近 N 个交易日新高；今天的成交量是前 N 天平均的若干倍。示例插件，演示选股器的写法。
+risk_level: tool
+runtime: local
+license: MIT
+requires: {core: ">=0.1"}
+permissions: [read:bars]
+provides:
+  screener:
+    - id: new-high
+      title: 收盘创 N 日新高
+      summary: 最新收盘价不低于最近 N 个交易日（含当天）的最高收盘价。停牌、最近一天没有成交的不算。
+      entry: "atlas_examples_new_high.screen:new_high"
+      params: [{name: N, label: 天数, help: 和最近多少个交易日比, min: 5, max: 250, default: 20}]
+    - id: volume-surge
+      title: 放量
+      summary: 当天成交量是前 N 个交易日平均成交量的 X 倍以上（X 按十分之一填，15 就是 1.5 倍）。
+      entry: "atlas_examples_new_high.screen:volume_surge"
+      params:
+        - {name: N, label: 平均天数, help: 前多少个交易日的平均量, min: 3, max: 60, default: 5}
+        - {name: X10, label: 倍数×10, help: 15 表示 1.5 倍, min: 11, max: 100, default: 20}

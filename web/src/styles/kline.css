@@ -1,0 +1,202 @@
+/* K 线页：图上方一行（左：股票 ‹ 名称 换股 ›、现价涨跌；中：指标 ▾；右：周期、复权、全屏）和两个折叠面板（切换股票、指标）。
+   Chromium 81：不用 flex 的 gap（用外边距）、不用 inset；grid 的 grid-gap 可以用。 */
+.kline-head { display: flex; flex-wrap: wrap; align-items: center; position: relative; z-index: 5; margin-bottom: var(--sp-1); }
+/* 左右两块等分剩下的宽度（各自至少放得下内容），「指标」按钮就正好在中间；放不下时换行 */
+.kline-info, .kline-ctl { flex: 1 1 0; min-width: -webkit-max-content; min-width: max-content; }
+.kline-mid { flex: none; margin: 0 var(--sp-3); }
+.kline-quote { margin-left: var(--sp-3); white-space: nowrap; }
+.kline-ctl { align-items: center; justify-content: flex-end; }
+.kline-ctl > * + * { margin-left: var(--sp-2); }
+.kline-ctl .seg button { height: 28px; padding: 0 var(--sp-2); }
+.kline-adjust-m { display: none; }
+[data-chart-fullscreen] .kline-head { margin-bottom: 2px; }
+
+/* 股票名称（点开切换面板）和上一只、下一只：做成带边框的下拉按钮，右边一块红色「换股」，一眼看出能点 */
+.ksw { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.ksw-name { display: inline-flex; align-items: center; min-width: 0; height: 34px; padding: 0 4px 0 var(--sp-3); border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; white-space: nowrap;
+  box-shadow: var(--shadow-1); }
+.ksw-name:hover, .ksw-name.on { border-color: var(--brand); }
+.ksw-name.on { background: var(--brand-weak); }
+.ksw-cta { display: inline-flex; align-items: center; height: 24px; margin-left: var(--sp-3) !important; padding: 0 var(--sp-2); border-radius: var(--r-sm);
+  background: var(--brand-weak); color: var(--brand); font-size: var(--fs-aux); font-weight: 600; }
+.ksw-cta > * + * { margin-left: 3px; }
+.ksw-cta .ksw-caret { color: var(--brand); }
+.ksw-name:hover .ksw-cta, .ksw-name.on .ksw-cta { background: var(--brand); color: var(--on-brand); }
+.ksw-name:hover .ksw-cta .ksw-caret, .ksw-name.on .ksw-cta .ksw-caret { color: var(--on-brand); }
+.ksw-name b { font-size: var(--fs-16); overflow: hidden; text-overflow: ellipsis; }
+.ksw-name > * + * { margin-left: var(--sp-1); }
+.ksw-caret { font-size: 10px; color: var(--text-3); }
+.ksw-step { flex: none; width: 24px; height: 34px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface);
+  color: var(--text-2); cursor: pointer; font-size: 16px; line-height: 1; }
+.ksw-step:hover { color: var(--text); background: var(--hover); }
+.ksw > .ksw-name + .ksw-step, .ksw > .ksw-step + .ksw-name { margin-left: 2px; }
+.ksw-pos { margin-left: var(--sp-2); white-space: nowrap; }
+
+/* 浮层：桌面锚在按钮下方 */
+.kpop { position: absolute; z-index: 40; top: 100%; margin-top: 4px; background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: var(--r-md); box-shadow: var(--shadow-3); text-align: left; font-size: var(--fs-body); color: var(--text); }
+.kpop-bar { display: none; }
+.ksw-pop { left: 0; width: 460px; max-width: calc(100vw - 32px); }
+.kind { position: relative; display: inline-flex; }
+.kind-pop { left: 50%; width: 740px; max-width: calc(100vw - 32px); -webkit-transform: translateX(-50%); transform: translateX(-50%); }   /* 按钮在中间：面板也居中 */
+
+/* 切换股票 */
+.ksw-search { padding: var(--sp-3) var(--sp-3) var(--sp-1); }
+.ksw-search .input { width: 100%; }
+.ksw-pop .tabs { padding: 0 var(--sp-2); }
+.ksw-pop .tabs button { white-space: nowrap; }
+.ksw-sub { padding: var(--sp-2) var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--border); }
+.ksw-list { max-height: 400px; max-height: min(420px, 60vh); overflow-y: auto; padding: var(--sp-1) 0; }
+.ksw-row { display: flex; align-items: center; width: 100%; height: 36px; padding: 0 var(--sp-3); border: 0; background: transparent; color: var(--text);
+  cursor: pointer; font: inherit; text-align: left; }
+.ksw-row > * + * { margin-left: var(--sp-2); }
+.ksw-row:hover { background: var(--hover); }
+.ksw-row.on { background: var(--brand-weak); box-shadow: inset 3px 0 0 var(--brand); }
+.ksw-row.on .ksw-nm { font-weight: 600; }
+.ksw-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9em; }
+.ksw-code { font-size: var(--fs-aux); }
+.ksw-ind { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 6em; }
+.ksw-px { min-width: 4.5em; text-align: right; }
+.ksw-chg { min-width: 4.8em; text-align: right; }
+.ksw-empty { padding: var(--sp-4) var(--sp-3); color: var(--text-2); }
+.ksw-foot { padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--border); }
+
+/* 「指标 ▾」按钮：固定宽度；写开着的前两项，其余折成「+N」（悬停看全部） */
+.kind-btn { width: 260px; height: 34px; justify-content: flex-start; }
+.kind-btn > * + * { margin-left: var(--sp-2); }
+.kind-label { flex: none; font-weight: 600; }
+.kind-btn .kind-full { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; color: var(--text-2); }
+.kind-more { flex: none; padding: 0 6px; border-radius: 9px; background: var(--brand-weak); color: var(--brand); font-size: var(--fs-note); font-weight: 600; line-height: 18px; }
+.kind-btn .ksw-caret { flex: none; }
+.kind-n { display: none; }                          /* 手机上不写前两项，只写开着几项 */
+.kind-btn.on { background: var(--hover); border-color: var(--accent); }
+
+/* 指标面板：左栏列表，右栏设置 */
+.kp-cols { display: flex; height: 520px; height: min(560px, 70vh); }
+.kp-left { flex: none; width: 220px; overflow-y: auto; padding: var(--sp-1) 0; background: var(--surface-2); border-right: 1px solid var(--border);
+  border-radius: var(--r-md) 0 0 var(--r-md); }
+.kp-li { display: flex; align-items: flex-start; padding: var(--sp-2) var(--sp-3); }
+.kp-li.cur { background: var(--surface); box-shadow: inset 3px 0 0 var(--brand); }
+.kp-li > input { flex: none; margin: 3px var(--sp-2) 0 0; cursor: pointer; }
+.kp-lname { display: block; flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.kp-lname b { display: block; font-size: var(--fs-body); font-weight: 600; }
+.kp-lsub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-note); color: var(--text-2); }
+.kp-li.dis .kp-lname b { color: var(--text-3); }
+.kp-right { flex: 1 1 auto; min-width: 0; overflow-y: auto; padding: var(--sp-3) var(--sp-4) var(--sp-4); }
+.kp-sec { margin: var(--sp-4) 0 0; font-size: var(--fs-aux); font-weight: 600; color: var(--text-2); }
+.kp-sec:first-child { margin-top: 0; }
+.kp-sec .muted { font-weight: 400; margin-left: var(--sp-2); }
+.kp-item { display: flex; flex-wrap: wrap; align-items: center; min-height: 40px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.kp-check { display: inline-flex; align-items: center; min-width: 8.5em; cursor: pointer; }
+.kp-check input { margin: 0 var(--sp-2) 0 0; cursor: pointer; }
+.kp-check.dis { color: var(--text-3); cursor: not-allowed; }
+.kp-params { display: inline-flex; flex-wrap: wrap; align-items: center; }
+.kp-param { display: inline-flex; align-items: center; margin: 2px var(--sp-3) 2px 0; }
+.kp-param .muted { margin-right: var(--sp-1); font-size: var(--fs-aux); color: var(--text-2); }
+.kp-num { width: 64px; height: 28px; padding: 0 6px; }
+.kp-slots { display: grid; width: 100%; grid-template-columns: repeat(3, max-content); grid-gap: var(--sp-2) var(--sp-5); margin-top: var(--sp-2); padding-left: 24px; }
+.kp-slot { display: inline-flex; align-items: center; }
+.kp-slot-on { display: inline-flex; align-items: center; cursor: pointer; }
+.kp-slot input[type=checkbox] { margin: 0 6px 0 0; }
+/* 均线颜色：小色块（原生取色器），选过颜色的旁边有 × 恢复默认色 */
+.kp-color { width: 26px; height: 24px; margin-left: 6px; padding: 1px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); cursor: pointer; }
+.kp-slot.off .kp-color { opacity: 0.45; }
+.kp-color-reset { margin-left: 2px; padding: 0 2px; font-size: var(--fs-aux); }
+.kp-ma { margin-right: 6px; font-size: var(--fs-aux); font-weight: 700; }
+.kp-slot.off .kp-ma { opacity: 0.45; }
+.kp-hint { width: 100%; margin-top: var(--sp-1); font-size: var(--fs-note); color: var(--text-3); }
+.kp-item .kp-hint { padding-left: 24px; }
+.kp-hint.warn { color: var(--tint-warn-fg); }
+.kp-err { width: 100%; margin-top: 2px; font-size: var(--fs-note); color: var(--error); }
+.kp-item > .link-btn { margin-left: var(--sp-2); }
+.link-btn[disabled] { color: var(--text-3); cursor: default; }
+
+/* 图层右栏 */
+.kp-lhead { align-items: center; }
+.kp-lhead > * + * { margin-left: var(--sp-2); }
+.kp-lhead b { font-size: var(--fs-card); }
+.kp-desc { margin-top: var(--sp-1); font-size: var(--fs-aux); line-height: 1.6; color: var(--text-2); }
+.kp-off { margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--tint-muted-bd); border-radius: var(--r-sm);
+  background: var(--tint-muted-bg); font-size: var(--fs-aux); color: var(--text-2); }
+.kp-off .link-btn { padding: 0; }
+/* 分组按列排（多栏布局，组不拆开），各组高低不同也不留空 */
+.kp-opts { margin-top: var(--sp-3); -webkit-column-width: 200px; column-width: 200px; -webkit-column-gap: var(--sp-5); }   /* 多栏的列间距（只写带前缀的：兼容检查把不带前缀的当成 flex gap） */
+.kp-opts.off { opacity: 0.45; }
+.kp-group { display: inline-block; width: 100%; margin-bottom: var(--sp-3); -webkit-column-break-inside: avoid; break-inside: avoid; }
+.kp-gname { margin-bottom: var(--sp-1); font-size: var(--fs-aux); font-weight: 600; color: var(--text-2); }
+.kp-opt { display: flex; align-items: flex-start; padding: 2px 0; cursor: pointer; }
+.kp-opt > input { flex: none; margin: 3px var(--sp-2) 0 0; }
+.kp-opt > .muted { margin-left: var(--sp-2); }
+.kp-select { display: flex; flex-direction: column; padding: 2px 0; }
+.kp-select > span { margin-bottom: 2px; font-size: var(--fs-aux); color: var(--text-2); }
+.kp-select .select { height: 28px; max-width: 100%; }
+.kp-mine { padding: var(--sp-1) 0; }
+
+/* 手机：面板从底部弹出，右上「完成」；指标面板左栏变成一排页签 */
+.kpop-scrim { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 94; background: var(--scrim); }
+.kpop.sheet { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 95; display: flex; flex-direction: column; width: auto; max-width: none;
+  max-height: 85vh; margin: 0; border-radius: var(--r-lg) var(--r-lg) 0 0;
+  -webkit-transform: none; transform: none; }   /* 去掉桌面版指标面板居中用的 translateX(-50%)，否则手机上整块往左偏半屏 */
+.kpop.sheet .kpop-bar { display: flex; flex: none; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border); }
+.ksw-pop.sheet .ksw-list { flex: 1 1 auto; min-height: 0; max-height: none; }
+.ksw-pop.sheet .ksw-row { height: 44px; }
+.kind-pop.sheet .kp-cols { flex: 1 1 auto; flex-direction: column; height: 75vh; min-height: 0; }
+.kind-pop.sheet .kp-left { display: flex; flex: none; width: auto; overflow-x: auto; overflow-y: hidden; padding: 0 var(--sp-1); border-right: 0;
+  border-bottom: 1px solid var(--border); border-radius: 0; }
+.kind-pop.sheet .kp-li { flex: none; align-items: center; padding: var(--sp-2); }
+.kind-pop.sheet .kp-li.cur { box-shadow: inset 0 -2px 0 var(--brand); }
+.kind-pop.sheet .kp-li > input { margin-top: 0; }
+.kind-pop.sheet .kp-lname b { white-space: nowrap; }
+.kind-pop.sheet .kp-lsub { display: none; }
+.kind-pop.sheet .kp-right { flex: 1 1 auto; min-height: 0; padding: var(--sp-3); }
+.kind-pop.sheet .kp-slots { grid-template-columns: repeat(2, max-content); padding-left: 0; }
+.kind-pop.sheet .kp-item .kp-hint { padding-left: 0; }
+/* 全屏里的底部面板挂在全屏的图表区里：高度按图表区算（铺满窗口竖着拿手机时图转了 90 度，图表区的高只有屏幕宽那么多，
+   按 vh 算会把顶上的「完成」和页签挤到图外，关不掉，2026-11-29） */
+[data-chart-fullscreen] .kpop.sheet { max-height: 88%; }
+[data-chart-fullscreen] .kind-pop.sheet { height: 88%; }
+[data-chart-fullscreen] .kind-pop.sheet .kp-cols { height: auto; }
+[data-chart-fullscreen] .ksw-pop.sheet .ksw-list { max-height: none; }
+
+/* 中等宽度（带侧栏时图上方放不下一整行）：收掉分组位置和交易时段标签，复权换成一个切换按钮，「指标」按钮窄一点，保持一行 */
+@media (max-width: 1500px) {
+  .ksw-pos, .kline-phase, .kline-adjust { display: none; }
+  .kline-adjust-m { display: inline-flex; }
+  .kline-mid { margin: 0 var(--sp-2); }
+  .kind-btn { width: 200px; }
+}
+@media (max-width: 760px) {
+  .kline-info { flex: none; width: 100%; min-width: 0; }
+  .kline-quote { margin-left: auto; }
+  .kline-phase, .ksw-pos { display: none; }
+  .ksw-name b { max-width: 7em; }
+  .ksw-name { padding-left: var(--sp-2); }
+  .ksw-cta { margin-left: var(--sp-2) !important; }
+  /* 手机：第二行整行是周期；第三行 复权 | 全屏 …… 指标（指标按钮在 chart.jsx 里手机上放进这一组） */
+  .kline-ctl { flex: none; width: 100%; min-width: 0; flex-wrap: wrap; justify-content: flex-start; margin-top: var(--sp-1); }
+  .kline-ctl > * { margin-top: var(--sp-1); }
+  .kline-ctl > .kline-adjust-m { margin-left: 0; }
+  .kline-ctl > .kline-mid { margin: var(--sp-1) 0 0 auto; }
+  .kind-btn { width: auto; }
+  .kline-period { flex: 1 1 100%; min-width: 0; }
+  [data-chart-fullscreen] .kline-period { flex: 1 1 340px; }   /* 全屏横过来够宽：周期和按钮放一行，给图多留高度 */
+  .kline-period .seg { display: flex; width: 100%; }
+  .kline-period .seg button { flex: 1 1 auto; padding: 0 2px; }
+  .kline-adjust { display: none; }
+  .kline-adjust-m { display: inline-flex; flex: none; }
+  .kline-period .seg button { height: 30px; }
+  .kind-btn .kind-full, .kind-btn .kind-more { display: none; }
+  .kind-btn .kind-n { display: inline-block; padding: 0 6px; border-radius: 9px; background: var(--brand-weak); color: var(--brand); font-size: var(--fs-note); font-weight: 600; line-height: 18px; }
+  .ksw-name > .tnum { display: none; }               /* 手机上名称优先，代码不写（切换面板里有） */
+}
+
+/* 常用指标里的「加载根数」：数字框 + 根 +「全部」（点了是按下状态） */
+.kp-bars { align-items: center; width: 100%; }
+.kp-bars .btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+/* 父子图层（买卖点挂在画线下面）：同一页里上下两段，子图层一段上面加分隔线；没装的子图层给「去安装」 */
+.kp-family > .kp-layer.kid { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px dashed var(--border-strong); }
+.kp-offer { display: flex; align-items: center; flex-wrap: wrap; margin-top: var(--sp-3); padding: var(--sp-2) var(--sp-3);
+  border: 1px dashed var(--border-strong); border-radius: var(--r-sm); background: var(--surface-2); }
+.kp-offer > * + * { margin-left: var(--sp-2); }

@@ -1,0 +1,21 @@
+# 示例数据源：从本机文件夹里的 CSV 读日线、5 分钟线、证券表。在「本机设置 · K 线数据」里选它建库。
+id: atlas-examples/csv-folder
+name: CSV 文件夹（示例数据源）
+version: "1.0.0"
+publisher: atlas-examples
+description: 从你电脑上一个文件夹里的 CSV 文件读日线、5 分钟线和证券表，用来建 K 线库。没有通达信、数据从别处导出时用。示例插件，演示数据源的写法。
+risk_level: tool
+runtime: local
+license: MIT
+requires: {core: ">=0.1"}
+permissions: []
+provides:
+  datasource:
+    - id: csv
+      title: CSV 文件夹
+      entry: "atlas_examples_csv_folder.source:fetch"
+      serves: [daily, minute, securities]
+      timeout: 60
+      # 设置项：用户在「本机设置 · 数据源插件」里填（secret 类型的存本机密钥文件；这里只要一个文件夹）
+      fields:
+        - {key: dir, label: CSV 所在文件夹, type: text, required: true, help: "日线 <代码>.csv；5 分钟线放 5m 子文件夹；证券表 securities.csv"}

@@ -1,0 +1,21 @@
+# 推送渠道：插件定时任务、提醒发的消息，除了右上角铃铛里看，还推到企业微信群。在「本机设置 · 消息推送」里填设置、打开。
+id: atlas-examples/wecom-bot
+name: 企业微信群机器人
+version: "1.0.0"
+publisher: atlas-examples
+description: 把股海星图的消息推送到企业微信群（群机器人）。示例插件，演示推送渠道的写法；也可以直接用。
+risk_level: tool
+runtime: local
+license: MIT
+requires: {core: ">=0.1"}
+# 联网只放行这个域名（安装时你同意了才放行；连别的地址会被拦下）
+permissions: ["network:qyapi.weixin.qq.com"]
+provides:
+  notifier:
+    - id: wecom
+      title: 企业微信群机器人
+      entry: "atlas_examples_wecom_bot.push:send"
+      timeout: 15
+      fields:
+        - {key: key, label: 机器人 Webhook, type: secret, required: true,
+           help: "群里添加机器人后给的 Webhook 地址，整个粘贴进来（或只填 key= 后面那串）"}

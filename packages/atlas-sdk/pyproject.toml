@@ -1,0 +1,29 @@
+[project]
+name = "atlas-sdk"
+version = "0.1.0"
+description = "股海星图插件开发包：插件接口、本地测试工具、命令行 atlas plugin new / check / test / pack"
+requires-python = ">=3.12,<3.13"
+# AGPL-3.0 + 插件例外（仓库根目录 LICENSE-EXCEPTION.md）：只通过公开接口与框架交互的插件可以用任何许可证
+license = { text = "AGPL-3.0-only WITH Guhai-Atlas-Plugin-Exception (LICENSE-EXCEPTION.md)" }
+dependencies = [
+    "atlas-core",
+    # 打包、数据源返回值核对、清单的本机检查用股海星图开源版运行时里的同一份代码
+    "atlas-os",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+atlas = "atlas_sdk.cli:main"
+
+[tool.uv.sources]
+atlas-core = { workspace = true }
+atlas-os = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/atlas_sdk"]

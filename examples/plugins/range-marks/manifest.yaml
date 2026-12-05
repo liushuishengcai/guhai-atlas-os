@@ -1,0 +1,15 @@
+# 示例图层：在 K 线主图上标出波段高低点、最近一段的最高最低价。只画结构，不给买卖结论（risk_level: tool）。
+id: atlas-examples/range-marks
+name: 波段高低点（示例）
+version: "1.0.0"
+publisher: atlas-examples
+description: 在 K 线主图上标出确认过的波段高点、低点，并画出最近 60 根 K 线的最高价和最低价。示例插件，演示 K 线引擎加前端图层的写法。
+risk_level: tool
+runtime: local
+license: MIT
+requires: {core: ">=0.1"}
+permissions: [read:bars]
+provides:
+  # 引擎在本机插件进程里算（Python），前端 web/layer.js 只说画成什么样
+  engine: {entry: "atlas_examples_range_marks.engine:compute", periods: ["1d", "1w", "30m"], history: 600, timeout: 10}
+  layer: {entry: web/layer.js}

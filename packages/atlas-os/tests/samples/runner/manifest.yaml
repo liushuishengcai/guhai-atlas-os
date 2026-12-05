@@ -1,0 +1,28 @@
+# 测试用的本机插件：图层（引擎）、持仓表的列、数据函数、选股器、卡片；probe 数据函数用来试审计钩子拦不拦
+id: demo-pub/runner
+name: 运行示例
+version: "0.1.0"
+publisher: demo-pub
+description: 测试插件运行时用。
+risk_level: tool
+runtime: local
+scope: per_user
+license: MIT
+requires: {core: ">=0.1"}
+permissions: [read:bars, storage, read:holdings, "network:example.com"]
+provides:
+  engine: {entry: "demo_runner.engine:compute", periods: ["1d", "1w"]}
+  layer: {entry: web/layer.js}
+  column:
+    - {id: last, place: holdings, title: 最新价, headers: [最新价, 盈亏], entry: "demo_runner.col:last", inputs: ["1d"],
+       params: [buy_date, cost], meta: true, web: web/col.js}
+  data:
+    - {id: hello, entry: "demo_runner.data:hello", params: [{name: n, type: int, default: 3, min: 1, max: 10}]}
+    - {id: mine, entry: "demo_runner.data:mine", user: true}
+    - {id: market, entry: "demo_runner.data:market", market: true}
+    - {id: probe, entry: "demo_runner.data:probe", params: [{name: what, type: str, default: net}, {name: path, type: str, default: "", max_len: 300}]}
+  screener:
+    - {id: up, title: 上涨, summary: 收盘价比 N 天前高, entry: "demo_runner.screen:run",
+       params: [{name: N, label: 天数, min: 1, max: 10, default: 2}]}
+  card:
+    - {id: c1, place: holdings, title: 示例卡片, data: hello, web: web/card.js}

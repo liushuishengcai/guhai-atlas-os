@@ -1,0 +1,27 @@
+{
+  "name": "guhai-atlas-os-web",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:modern": "vite build --mode modern",
+    "build:legacy": "vite build --mode legacy",
+    "build": "npm run build:modern && npm run build:legacy && node scripts/check-compat.mjs",
+    "check": "node scripts/check-compat.mjs",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "preact": "^10.29.8",
+    "qrcode-generator": "^1.4.4"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.0",
+    "pixelmatch": "^7.2.0",
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^24.43.1",
+    "puppeteer-core-81": "npm:puppeteer-core@^3.0.0",
+    "vite": "^7.3.8"
+  },
+  "license": "AGPL-3.0-only"
+}

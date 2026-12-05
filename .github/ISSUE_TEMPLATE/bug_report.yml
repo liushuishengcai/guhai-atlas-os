@@ -1,0 +1,43 @@
+name: Bug 反馈
+description: 报告运行异常、页面报错或建库/插件问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 清晰简洁地描述发生了什么问题。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 如何一步步复现该问题？
+      placeholder: |
+        1. 启动方式（免安装包 / 源码运行）
+        2. 打开页面或执行命令 ...
+        3. 出现报错 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+      description: 你期望发生什么？
+  - type: textarea
+    id: env
+    attributes:
+      label: 运行环境
+      placeholder: |
+        - 操作系统：Windows 11 / macOS / Linux
+        - 运行方式：免安装包 v0.1.0 / 源码运行（Python 3.12）
+        - 浏览器或通达信版本：Chrome / Edge / 通达信内置浏览器
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志或截图
+      description: 请粘贴日志片段（注意脱敏本机路径或个人持仓信息）。

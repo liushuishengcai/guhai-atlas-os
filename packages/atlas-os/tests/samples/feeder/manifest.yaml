@@ -1,0 +1,16 @@
+# 测试用的本机插件：数据源（日线、分钟线、实时报价、证券表）。数据从设置里填的文件夹的 data.json 读（测试写好），
+# 每次被调用在同一个文件夹的 calls.jsonl 记一行（测试核对增量同步要的是哪几天）。
+id: demo-pub/feeder
+name: 数据源示例
+version: "0.1.0"
+publisher: demo-pub
+description: 测试插件数据源用。
+risk_level: tool
+runtime: local
+license: MIT
+requires: {core: ">=0.1"}
+permissions: [read:bars]
+provides:
+  datasource:
+    - {id: files, title: 本地文件, entry: "demo_feeder.source:fetch", serves: [daily, minute, quotes, securities], timeout: 30,
+       fields: [{key: dir, label: 数据文件夹, type: text, required: true}, {key: token, label: 访问令牌, type: secret, required: true}]}
