@@ -190,6 +190,7 @@ jobs:
       (needs.macos.result == 'success' || needs.macos.result == 'skipped') &&
       (needs.windows.result == 'success' || needs.windows.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check Gitee token
         id: check
@@ -246,12 +247,14 @@ jobs:
           GITEE_OWNER: ${{ github.repository_owner }}
           GITEE_REPO: ${{ github.event.repository.name }}
           TAG: ${{ needs.meta.outputs.tag }}
+          SYNC_ONLY: ${{ needs.meta.outputs.sync_gitee_only }}
         shell: bash
         run: |
           python3 - <<'PY'
           import json
           import os
           import subprocess
+          import time
           import urllib.error
           import urllib.parse
           import urllib.request
@@ -261,6 +264,7 @@ jobs:
           owner = os.environ["GITEE_OWNER"].strip()
           repo = os.environ["GITEE_REPO"].strip()
           tag = os.environ["TAG"].strip()
+          sync_only = os.environ.get("SYNC_ONLY", "false").strip().lower() == "true"
 
           base = f"https://gitee.com/api/v5/repos/{owner}/{repo}"
           headers = {
@@ -306,7 +310,7 @@ jobs:
               )
               if status not in (200, 201):
                   raise SystemExit(f"Failed to update Gitee release {release_id}: HTTP {status} {updated}")
-              print(f"Updated Gitee release id={release_id} tag={tag}")
+              print(f"Updated Gitee release id={release_id} tag={tag}", flush=True)
           elif status in (200, 404):
               status, created = api_json(
                   "POST",
@@ -323,7 +327,7 @@ jobs:
               if status not in (200, 201) or not isinstance(created, dict) or not created.get("id"):
                   raise SystemExit(f"Failed to create Gitee release for {tag}: HTTP {status} {created}")
               release_id = created["id"]
-              print(f"Created Gitee release id={release_id} tag={tag}")
+              print(f"Created Gitee release id={release_id} tag={tag}", flush=True)
           else:
               raise SystemExit(f"Failed to query Gitee release for {tag}: HTTP {status} {existing}")
 
@@ -337,38 +341,63 @@ jobs:
           upload_url = f"{base}/releases/{release_id}/attach_files"
           assets = sorted(p for p in Path("dist-assets").iterdir() if p.is_file())
           if not assets:
-              print("No release assets found to upload.")
+              print("No release assets found to upload.", flush=True)
 
           for asset in assets:
-              for old in by_name.get(asset.name, []):
+              local_size = asset.stat().st_size
+              existing_matches = by_name.get(asset.name, [])
+              if sync_only and len(existing_matches) == 1 and existing_matches[0].get("size") == local_size:
+                  print(f"Skipping unchanged attachment {asset.name} ({local_size} bytes)", flush=True)
+                  continue
+
+              for old in existing_matches:
                   old_id = old.get("id")
                   if old_id:
                       del_status, del_body = api_json("DELETE", f"{base}/releases/{release_id}/attach_files/{old_id}")
                       if del_status not in (200, 204):
                           raise SystemExit(f"Failed to delete old attachment {asset.name} ({old_id}): HTTP {del_status} {del_body}")
-                      print(f"Removed old Gitee attachment {asset.name} (id={old_id})")
+                      print(f"Removed old Gitee attachment {asset.name} (id={old_id})", flush=True)
 
-              size_mb = asset.stat().st_size / (1024 * 1024)
-              print(f"Uploading {asset.name} ({size_mb:.2f} MB)...", flush=True)
-              proc = subprocess.run(
-                  [
-                      "curl",
-                      "-sS",
-                      "--retry", "3",
-                      "--max-time", "600",
-                      "-w", "\nHTTP_STATUS:%{http_code}",
-                      "-X", "POST",
-                      upload_url,
-                      "-F", f"access_token={token}",
-                      "-F", f"file=@{asset}",
-                  ],
-                  capture_output=True,
-                  text=True,
-              )
-              if proc.returncode != 0:
-                  raise SystemExit(f"curl failed for {asset.name}: rc={proc.returncode} {proc.stderr}")
-              body_part, _, code_part = proc.stdout.strip().rpartition("\nHTTP_STATUS:")
-              if not code_part.strip().startswith("2"):
-                  raise SystemExit(f"Upload failed for {asset.name}: HTTP {code_part.strip()} {body_part}")
-              print(f"Uploaded {asset.name}: HTTP {code_part.strip()}", flush=True)
+              size_mb = local_size / (1024 * 1024)
+              last_err = ""
+              for attempt in range(1, 4):
+                  print(f"Uploading {asset.name} ({size_mb:.2f} MB) [attempt {attempt}/3]...", flush=True)
+                  proc = subprocess.run(
+                      [
+                          "curl",
+                          "-sS",
+                          "--http1.1",
+                          "-H", "Expect:",
+                          "--connect-timeout", "30",
+                          "--speed-time", "60",
+                          "--speed-limit", "1024",
+                          "--max-time", "600",
+                          "-w", "\nCURL_META:%{http_code}|%{time_total}|%{speed_upload}",
+                          "-X", "POST",
+                          upload_url,
+                          "-F", f"access_token={token}",
+                          "-F", f"file=@{asset}",
+                      ],
+                      capture_output=True,
+                      text=True,
+                  )
+                  body_part, _, meta_part = proc.stdout.strip().rpartition("\nCURL_META:")
+                  code, elapsed, speed = (meta_part.split("|") + ["", "", ""])[:3]
+                  try:
+                      speed_kbs = float(speed) / 1024.0
+                  except ValueError:
+                      speed_kbs = 0.0
+                  if proc.returncode == 0 and code.startswith("2"):
+                      print(f"Uploaded {asset.name}: HTTP {code} in {elapsed}s ({speed_kbs:.1f} KB/s)", flush=True)
+                      last_err = ""
+                      break
+                  last_err = (
+                      f"attempt {attempt} failed: rc={proc.returncode} http={code} "
+                      f"time={elapsed}s speed={speed_kbs:.1f}KB/s stderr={proc.stderr.strip()} body={body_part[:300]}"
+                  )
+                  print(last_err, flush=True)
+                  if attempt < 3:
+                      time.sleep(5 * attempt)
+              if last_err:
+                  raise SystemExit(f"Upload failed for {asset.name}: {last_err}")
           PY
