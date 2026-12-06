@@ -18,7 +18,7 @@
 - **官方网站与图文教程**：<https://www.guhaivip.com>
 - **开源仓库（GitHub）**：<https://github.com/liushuishengcai/guhai-atlas-os>
 - **国内镜像（Gitee 码云）**：<https://gitee.com/liushuishengcai/guhai-atlas-os>
-- **安装包下载（Windows / macOS）**：<https://github.com/liushuishengcai/guhai-atlas-os/releases/latest>
+- **安装包下载（Windows / macOS）**：[GitHub Releases](https://github.com/liushuishengcai/guhai-atlas-os/releases/latest) ｜ [Gitee Releases（国内镜像）](https://gitee.com/liushuishengcai/guhai-atlas-os/releases)
 - **Docker 镜像（GHCR）**：`ghcr.io/liushuishengcai/guhai-atlas-os:latest`
 - **股海星图市场地址（可选连接）**：`https://gp.guhaivip.com`
 - **市场注册邀请码（可选）**：`8168E48D`（[一键注册](https://gp.guhaivip.com/#/login?tab=register&invite=8168E48D)，仅连接市场时需要账号）
@@ -163,7 +163,7 @@
 
 无需安装 Python 或 Node.js：
 
-1. 前往 [Releases](https://github.com/liushuishengcai/guhai-atlas-os/releases/latest) 下载最新的 `GuhaiAtlasOS-<版本>-win64.zip`。
+1. 前往 [GitHub Releases](https://github.com/liushuishengcai/guhai-atlas-os/releases/latest) 或国内镜像 [Gitee Releases](https://gitee.com/liushuishengcai/guhai-atlas-os/releases) 下载最新的 `GuhaiAtlasOS-<版本>-win64.zip`。
 2. 解压到任意常用文件夹（不要放在临时目录），双击 **`股海星图.exe`**。
 3. 首次启动会自动打开浏览器进入设置向导：
    - 自动查找或手动选择通达信安装目录（请先在通达信中完成「盘后数据下载」）；
@@ -175,7 +175,7 @@
 
 无需安装 Python、Homebrew 或 Node.js：
 
-1. 前往 [Releases](https://github.com/liushuishengcai/guhai-atlas-os/releases/latest) 按芯片架构下载：
+1. 前往 [GitHub Releases](https://github.com/liushuishengcai/guhai-atlas-os/releases/latest) 或国内镜像 [Gitee Releases](https://gitee.com/liushuishengcai/guhai-atlas-os/releases) 按芯片架构下载：
    - **Apple Silicon（M1 / M2 / M3 / M4）**：`GuhaiAtlasOS-<版本>-macos-arm64.zip`
    - **Intel Mac**：`GuhaiAtlasOS-<版本>-macos-x86_64.zip`
 2. 解压后双击 **`股海星图.app`**，自动后台启动本地服务并打开浏览器 `http://127.0.0.1:17800/`；停止服务双击 **`停止股海星图.command`**。
