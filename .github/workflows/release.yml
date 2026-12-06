@@ -15,7 +15,7 @@ on:
         type: boolean
         default: false
       sync_gitee_only:
-        description: "Only sync an existing GitHub Release and its assets to Gitee (skip builds)"
+        description: "Only sync an existing GitHub Release tag and notes to Gitee (skip builds)"
         type: boolean
         default: false
 
@@ -190,7 +190,7 @@ jobs:
       (needs.macos.result == 'success' || needs.macos.result == 'skipped') &&
       (needs.windows.result == 'success' || needs.windows.result == 'skipped')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
       - name: Check Gitee token
         id: check
@@ -228,176 +228,18 @@ jobs:
             echo "Tag ${TAG} not found in git refs; continuing with Gitee Release API."
           fi
 
-      - name: Download GitHub Release metadata and assets
+      - name: Sync Release title and notes to Gitee
         if: steps.check.outputs.enabled == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.meta.outputs.tag }}
-        shell: bash
-        run: |
-          mkdir -p dist-assets
-          gh release view "$TAG" --json tagName,name,body,isPrerelease,targetCommitish > gh_release.json
-          gh release download "$TAG" -D dist-assets --clobber
-          ls -lh dist-assets
-
-      - name: Sync Release and assets to Gitee
-        if: steps.check.outputs.enabled == 'true'
-        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           GITEE_OWNER: ${{ github.repository_owner }}
           GITEE_REPO: ${{ github.event.repository.name }}
           TAG: ${{ needs.meta.outputs.tag }}
-          SYNC_ONLY: ${{ needs.meta.outputs.sync_gitee_only }}
         shell: bash
         run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import subprocess
-          import time
-          import urllib.error
-          import urllib.parse
-          import urllib.request
-          from pathlib import Path
-
-          token = os.environ["GITEE_TOKEN"].strip()
-          owner = os.environ["GITEE_OWNER"].strip()
-          repo = os.environ["GITEE_REPO"].strip()
-          tag = os.environ["TAG"].strip()
-          sync_only = os.environ.get("SYNC_ONLY", "false").strip().lower() == "true"
-
-          base = f"https://gitee.com/api/v5/repos/{owner}/{repo}"
-          headers = {
-              "User-Agent": "guhai-atlas-os-release-sync",
-              "Authorization": f"token {token}",
-          }
-
-          def api_json(method: str, url: str, payload: dict | None = None):
-              data = None
-              req_headers = dict(headers)
-              if payload is not None:
-                  data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-                  req_headers["Content-Type"] = "application/json; charset=utf-8"
-              req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
-              try:
-                  with urllib.request.urlopen(req, timeout=60) as resp:
-                      raw = resp.read().decode("utf-8")
-                      return resp.status, (json.loads(raw) if raw.strip() else None)
-              except urllib.error.HTTPError as exc:
-                  err = exc.read().decode("utf-8", "replace")
-                  return exc.code, err
-
-          gh = json.loads(Path("gh_release.json").read_text(encoding="utf-8"))
-          rel_name = (gh.get("name") or f"Guhai Atlas OS {tag}").strip()
-          rel_body = (gh.get("body") or f"Guhai Atlas OS {tag}").strip()
-          prerelease = bool(gh.get("isPrerelease", False))
-          target = (gh.get("targetCommitish") or "main").strip()
-
-          tag_q = urllib.parse.quote(tag, safe="")
-          status, existing = api_json("GET", f"{base}/releases/tags/{tag_q}")
-          if status == 200 and isinstance(existing, dict) and existing.get("id"):
-              release_id = existing["id"]
-              status, updated = api_json(
-                  "PATCH",
-                  f"{base}/releases/{release_id}",
-                  {
-                      "access_token": token,
-                      "tag_name": tag,
-                      "name": rel_name,
-                      "body": rel_body,
-                      "prerelease": prerelease,
-                  },
-              )
-              if status not in (200, 201):
-                  raise SystemExit(f"Failed to update Gitee release {release_id}: HTTP {status} {updated}")
-              print(f"Updated Gitee release id={release_id} tag={tag}", flush=True)
-          elif status in (200, 404):
-              status, created = api_json(
-                  "POST",
-                  f"{base}/releases",
-                  {
-                      "access_token": token,
-                      "tag_name": tag,
-                      "name": rel_name,
-                      "body": rel_body,
-                      "prerelease": prerelease,
-                      "target_commitish": target,
-                  },
-              )
-              if status not in (200, 201) or not isinstance(created, dict) or not created.get("id"):
-                  raise SystemExit(f"Failed to create Gitee release for {tag}: HTTP {status} {created}")
-              release_id = created["id"]
-              print(f"Created Gitee release id={release_id} tag={tag}", flush=True)
-          else:
-              raise SystemExit(f"Failed to query Gitee release for {tag}: HTTP {status} {existing}")
-
-          status, existing_files = api_json("GET", f"{base}/releases/{release_id}/attach_files")
-          if status != 200 or not isinstance(existing_files, list):
-              raise SystemExit(f"Failed to list Gitee release attachments: HTTP {status} {existing_files}")
-          by_name: dict[str, list[dict]] = {}
-          for item in existing_files:
-              by_name.setdefault(item.get("name", ""), []).append(item)
-
-          upload_url = f"{base}/releases/{release_id}/attach_files"
-          assets = sorted(p for p in Path("dist-assets").iterdir() if p.is_file())
-          if not assets:
-              print("No release assets found to upload.", flush=True)
-
-          for asset in assets:
-              local_size = asset.stat().st_size
-              existing_matches = by_name.get(asset.name, [])
-              if sync_only and len(existing_matches) == 1 and existing_matches[0].get("size") == local_size:
-                  print(f"Skipping unchanged attachment {asset.name} ({local_size} bytes)", flush=True)
-                  continue
-
-              for old in existing_matches:
-                  old_id = old.get("id")
-                  if old_id:
-                      del_status, del_body = api_json("DELETE", f"{base}/releases/{release_id}/attach_files/{old_id}")
-                      if del_status not in (200, 204):
-                          raise SystemExit(f"Failed to delete old attachment {asset.name} ({old_id}): HTTP {del_status} {del_body}")
-                      print(f"Removed old Gitee attachment {asset.name} (id={old_id})", flush=True)
-
-              size_mb = local_size / (1024 * 1024)
-              last_err = ""
-              for attempt in range(1, 4):
-                  print(f"Uploading {asset.name} ({size_mb:.2f} MB) [attempt {attempt}/3]...", flush=True)
-                  proc = subprocess.run(
-                      [
-                          "curl",
-                          "-sS",
-                          "--http1.1",
-                          "-H", "Expect:",
-                          "--connect-timeout", "30",
-                          "--speed-time", "60",
-                          "--speed-limit", "1024",
-                          "--max-time", "600",
-                          "-w", "\nCURL_META:%{http_code}|%{time_total}|%{speed_upload}",
-                          "-X", "POST",
-                          upload_url,
-                          "-F", f"access_token={token}",
-                          "-F", f"file=@{asset}",
-                      ],
-                      capture_output=True,
-                      text=True,
-                  )
-                  body_part, _, meta_part = proc.stdout.strip().rpartition("\nCURL_META:")
-                  code, elapsed, speed = (meta_part.split("|") + ["", "", ""])[:3]
-                  try:
-                      speed_kbs = float(speed) / 1024.0
-                  except ValueError:
-                      speed_kbs = 0.0
-                  if proc.returncode == 0 and code.startswith("2"):
-                      print(f"Uploaded {asset.name}: HTTP {code} in {elapsed}s ({speed_kbs:.1f} KB/s)", flush=True)
-                      last_err = ""
-                      break
-                  last_err = (
-                      f"attempt {attempt} failed: rc={proc.returncode} http={code} "
-                      f"time={elapsed}s speed={speed_kbs:.1f}KB/s stderr={proc.stderr.strip()} body={body_part[:300]}"
-                  )
-                  print(last_err, flush=True)
-                  if attempt < 3:
-                      time.sleep(5 * attempt)
-              if last_err:
-                  raise SystemExit(f"Upload failed for {asset.name}: {last_err}")
-          PY
+          python3 tools/sync_gitee_release.py "$TAG" \
+            --owner "$GITEE_OWNER" \
+            --repo "$GITEE_REPO" \
+            --skip-assets
+          echo "Note: Large release zip attachments are uploaded domestically via: uv run python -X utf8 tools/sync_gitee_release.py $TAG"
